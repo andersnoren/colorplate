@@ -1,0 +1,35 @@
+<?xml version="1.0"?>
+<ruleset name="Colorplate">
+	<description>The WordPress coding standards, as Colorplate is checked against them.</description>
+
+	<file>.</file>
+	<exclude-pattern>/build/*</exclude-pattern>
+	<exclude-pattern>/node_modules/*</exclude-pattern>
+	<exclude-pattern>/vendor/*</exclude-pattern>
+
+	<arg name="extensions" value="php"/>
+	<arg value="ps"/>
+
+	<!-- WordPress-Core, WordPress-Docs and WordPress-Extra. -->
+	<rule ref="WordPress"/>
+
+	<!-- The oldest WordPress and PHP versions the plugin supports. -->
+	<config name="minimum_wp_version" value="6.6"/>
+	<config name="testVersion" value="7.4-"/>
+	<rule ref="PHPCompatibilityWP"/>
+
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="colorplate"/>
+			</property>
+		</properties>
+	</rule>
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<properties>
+			<property name="prefixes" type="array">
+				<element value="colorplate"/>
+			</property>
+		</properties>
+	</rule>
+</ruleset>
