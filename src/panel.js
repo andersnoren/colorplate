@@ -574,7 +574,7 @@ export default function Panel() {
 				{ second && pair.lamplighter !== 'active' && pair.link && (
 					<p className="colorplate-help components-base-control__help">
 						{ __(
-							'Lamplighter adds a toggle that lets visitors switch between the two.',
+							'Lamplighter, a free plugin by the maker of Colorplate, adds a toggle that lets visitors switch between the two.',
 							'colorplate'
 						) }{ ' ' }
 						<ExternalLink href={ pair.link }>
