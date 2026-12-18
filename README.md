@@ -56,7 +56,7 @@ The palette dialog opens from New palette, Edit palette or Edit a copy in the pi
 - A contrast warning lists what would be hard to read, going by what your theme’s styles use: text and links on the background, headings, and button text on the button background.
 - A palette made from your site’s colors changes palette colors only. Colors set to fixed values under Styles stay the same, and the dialog lists them so you can change them to palette colors.
 - **Duplicate** and **Delete** are in the palette’s options menu. Deleting asks first, with the number of pages that use the palette; they go back to the site’s colors.
-- Beside Save, the dialog says how many pages use the palette, since saving applies the change to all of them at once. The dialog saves by itself, apart from the page.
+- Beside Save, the dialog says how many pages use the palette, since saving a change updates every one of those pages at once. The dialog saves by itself, apart from the page.
 - A palette made in the dialog becomes the palette of the picker the dialog was opened from. That’s an edit to the page, so save the page to keep it.
 
 Each theme keeps its own palettes, and each page keeps a choice for each theme, so switching themes and back doesn’t lose anything.
