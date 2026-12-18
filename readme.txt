@@ -120,6 +120,14 @@ Yes. The `colorplate_post_types` filter changes which post types get the panel, 
 
 On GitHub, at [github.com/andersnoren/colorplate](https://github.com/andersnoren/colorplate). The editor script is built from the files there, and the README explains how to build it.
 
+== Screenshots ==
+
+1. The Color palette panel in the editor, with a palette picked for the page.
+2. The palette menu: your theme’s palettes under Light and Dark, your own palettes, and New palette.
+3. The palette dialog, with each of your site’s colors next to the color that replaces it.
+4. The same page in two of the theme’s palettes, while the rest of the site keeps its colors.
+5. A page with a light and a dark mode palette, as visitors see it with their device in light and in dark mode.
+
 == Changelog ==
 
 = 1.0.0 =
