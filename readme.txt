@@ -84,7 +84,7 @@ Colors you’ve added to the palette under Styles keep their values on your them
 
 = How does the dark mode palette work? =
 
-The second palette is shown to visitors whose device is set to dark mode, or light mode when the page’s first palette is the dark one. It’s done with CSS alone: Colorplate works out on the server which styles differ between the two palettes and adds only those, so there’s no script and no flash of the wrong colors. That’s usually under 1 KB, and up to about 15 KB between two palettes that style things differently. Under Show in the editor you choose which of the two the editor shows.
+The second palette is shown to visitors whose device is set to dark mode, or light mode when the page’s first palette is the dark one. It’s done with CSS alone: Colorplate works out on the server which styles differ between the two palettes and adds only those, so there’s no script and no flash of the wrong colors. That’s usually a few hundred bytes, when the two palettes differ only in their main colors. Between palettes that also color buttons, links and other blocks differently, as in some of WordPress’s default themes, it can reach about 15 KB before compression. Under Show in the editor you choose which of the two the editor shows.
 
 If your site has a dark mode toggle of its own, developers can point the second palette at it with the `colorplate_condition` filter. With Lamplighter, its toggle takes over.
 
