@@ -53,7 +53,7 @@ function draftOf( palette, copy ) {
 	let name = palette.title;
 	let from = palette.from ?? '';
 	if ( copy && palette.kind === 'site' ) {
-		/* translators: The name a new palette starts with. */
+		/* translators: The name a new palette starts with, and the button and menu item that make one. */
 		name = __( 'New palette', 'colorplate' );
 	} else if ( copy ) {
 		/* translators: %s: The name of the palette this one is a copy of, such as Dusk. */
@@ -264,7 +264,7 @@ export default function Library( {
 						__( 'Delete “%s”? No page uses it.', 'colorplate' ),
 						opened.name
 					),
-			/* translators: Button that deletes a palette. */
+			/* translators: Menu item and button that delete a palette. */
 			confirm: __( 'Delete', 'colorplate' ),
 			then: remove,
 		} );
@@ -320,7 +320,7 @@ export default function Library( {
 
 	// The dialog is titled for its view: the list, or the palette in it.
 	let title =
-		/* translators: Title of the dialog with the site's own palettes. */
+		/* translators: Title of the dialog with the palettes made on this site, and the heading over them in the list of palettes. */
 		__( 'Your palettes', 'colorplate' );
 	if ( draft ) {
 		title = draft.id ? opened.name : __( 'New palette', 'colorplate' );
@@ -506,7 +506,7 @@ export default function Library( {
 										isDisabled: busy,
 									},
 									{
-										/* translators: Menu item that deletes a palette. */
+										/* translators: Menu item and button that delete a palette. */
 										title: __( 'Delete', 'colorplate' ),
 										onClick: askToDelete,
 										isDisabled: busy || ! usage,

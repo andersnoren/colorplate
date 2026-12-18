@@ -87,7 +87,7 @@ export function groupPalettes( palettes ) {
 		groups.reverse();
 	}
 	groups.push( {
-		/* translators: Heading in the list of palettes, over the ones made on this site. */
+		/* translators: Title of the dialog with the palettes made on this site, and the heading over them in the list of palettes. */
 		label: __( 'Your palettes', 'colorplate' ),
 		palettes: palettes.filter( ( palette ) =>
 			[ 'custom', 'lamplighter' ].includes( palette.kind )
