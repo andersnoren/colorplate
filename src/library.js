@@ -581,6 +581,18 @@ export default function Library( {
 								<p className="colorplate-help">{ usedText }</p>
 							) }
 						</FlexItem>
+						{ /* As the dialog's close button: it asks first when
+						     there are changes to lose. */ }
+						<Button
+							variant="tertiary"
+							onClick={ close }
+							__next40pxDefaultSize
+						>
+							{
+								/* translators: Button that closes the palette dialog without saving. */
+								__( 'Cancel', 'colorplate' )
+							}
+						</Button>
 						<Button
 							variant="primary"
 							isBusy={ busy }
