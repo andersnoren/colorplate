@@ -62,6 +62,10 @@ Block themes. Colorplate offers the theme’s color variations (under Styles ›
 
 Classic themes don’t have palettes in this form. Colorplate does nothing while one is active, and says so on the Plugins screen.
 
+= Does it apply a style variation’s fonts and spacing too? =
+
+No, only its colors: its palette and the colors its styles give to things like buttons, links and quotes. Its fonts, spacing and other styles are left out. It’s what the Site Editor does when you pick a variation’s colors under Styles › Colors.
+
 = Which pages can have a palette? =
 
 Pages, posts and any other post type that has its own page on the site and uses the block editor. The palette applies to the page’s own view: in the blog, in archives and in search results, a post keeps the site’s colors.
