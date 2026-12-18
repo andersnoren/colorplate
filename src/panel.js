@@ -147,7 +147,11 @@ function PalettePicker( {
 	return (
 		<Dropdown
 			className="colorplate-dropdown"
-			popoverProps={ { placement: 'bottom-start', shift: true } }
+			popoverProps={ {
+				placement: 'bottom-start',
+				shift: true,
+				className: 'colorplate-popover',
+			} }
 			renderToggle={ ( { isOpen, onToggle } ) => (
 				<ItemGroup isBordered isSeparated>
 					<Item
@@ -176,17 +180,24 @@ function PalettePicker( {
 					aria-label={ label }
 					className="colorplate-dropdown__content"
 				>
-					<MenuGroup>{ renderItem( site, onClose ) }</MenuGroup>
-					{ shown.map( ( group ) => (
-						<MenuGroup
-							key={ group.label }
-							label={ shown.length > 1 ? group.label : undefined }
-						>
-							{ group.palettes.map( ( palette ) =>
-								renderItem( palette, onClose )
-							) }
-						</MenuGroup>
-					) ) }
+					{ /* The palettes scroll by themselves when the menu is
+					     short of room, so the actions under them stay in
+					     view. */ }
+					<div className="colorplate-dropdown__list">
+						<MenuGroup>{ renderItem( site, onClose ) }</MenuGroup>
+						{ shown.map( ( group ) => (
+							<MenuGroup
+								key={ group.label }
+								label={
+									shown.length > 1 ? group.label : undefined
+								}
+							>
+								{ group.palettes.map( ( palette ) =>
+									renderItem( palette, onClose )
+								) }
+							</MenuGroup>
+						) ) }
+					</div>
 					{ ( onNew || onEdit ) && (
 						<MenuGroup>
 							{ onEdit && (
