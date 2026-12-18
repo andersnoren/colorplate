@@ -1,0 +1,13 @@
+# Left out of release ZIPs (git archive): the release is the built plugin,
+# and the source, build tools and tests are in the repository, which
+# readme.txt links to.
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/blueprints export-ignore
+/.wordpress-org export-ignore
+/README.md export-ignore
+/package.json export-ignore
+/package-lock.json export-ignore
+/phpcs.xml.dist export-ignore
+/src export-ignore
+/tests export-ignore

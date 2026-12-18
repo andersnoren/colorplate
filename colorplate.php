@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name:       Colorplate – Page-Specific Color Palettes for Block Themes
- * Description:       Give any page or post its own color palette, from your block theme’s palettes.
- * Version:           0.1.0
+ * Description:       Give any page or post its own color palette, from your block theme’s palettes or ones you make.
+ * Version:           1.0.0
  * Requires at least: 6.6
  * Requires PHP:      7.4
  * Author:            Anders Norén
