@@ -67,7 +67,7 @@ A page’s second palette is shown to visitors whose device is set to dark mode,
 
 ![A page with a light and a dark mode palette, as visitors see it with their device in light and in dark mode](.wordpress-org/screenshot-5.png)
 
-It’s done with CSS alone. On the server, WordPress builds all of the page’s styles once with each palette, and Colorplate keeps only the rules that differ, printed under `@media (prefers-color-scheme: dark)` (or `light`) at the end of WordPress’s own global styles. That’s usually a few hundred bytes, when the two palettes differ only in their main colors. Between palettes that also color buttons, links and other blocks differently, as in some of WordPress’s default themes, it can reach about 15 KB before compression. The result is cached for a week, so it’s built once. The browser’s `color-scheme` and the theme-color tags follow the same condition.
+The switch is done with CSS alone. On the server, WordPress builds all of the page’s styles once with each palette, and Colorplate keeps only the rules that differ, printed under `@media (prefers-color-scheme: dark)` (or `light`) at the end of WordPress’s own global styles. That’s usually a few hundred bytes, when the two palettes differ only in their main colors. Between palettes that also color buttons, links and other blocks differently, as in some of WordPress’s default themes, it can reach about 15 KB before compression. The result is cached for a week, so it’s built once. The browser’s `color-scheme` and the theme-color tags follow the same condition.
 
 If the styles can’t be read reliably, for example because a theme or block prints broken CSS, the second palette isn’t printed at all, and the page shows its first palette in both modes.
 
