@@ -19,6 +19,12 @@
 	}
 }
 
+// No colors, for None: core's diagonal line for no color.
+.colorplate-swatches.is-empty {
+	$line: #cc1818;
+	background: #fff linear-gradient(to bottom left, transparent calc(50% - 0.5px), $line calc(50% - 0.5px), $line calc(50% + 0.5px), transparent calc(50% + 0.5px));
+}
+
 .colorplate-item__title {
 	overflow: hidden;
 	text-overflow: ellipsis;

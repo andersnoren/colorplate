@@ -47,8 +47,12 @@ import { forgetPreview, usePreview } from './preview';
  * @param {Object} props.palette A palette, with its colors by slug.
  */
 export function Swatches( { palette } ) {
+	// No colors (None): an empty swatch of the same size, with the diagonal
+	// line core uses for no color, so the rows line up.
 	if ( ! Object.keys( palette.values ?? {} ).length ) {
-		return null;
+		return (
+			<span className="colorplate-swatches is-empty" aria-hidden="true" />
+		);
 	}
 	return (
 		<span className="colorplate-swatches" aria-hidden="true">
