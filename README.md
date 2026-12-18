@@ -147,7 +147,7 @@ add_action( 'colorplate_clear_caches', function () {
 
 On a page with a palette, the palette becomes the request’s global styles through the `wp_theme_json_data_user` filter, and WordPress builds every stylesheet itself. For one of the theme’s palettes, or a copy of one, the site’s own color settings are set aside and the palette’s are used, as the Site Editor does when a palette is picked; colors added to the palette under Styles are kept, since content may use them. A palette made from the site’s colors changes only the palette’s colors. Nothing about the site’s styles is saved or changed.
 
-WordPress keeps the styles of single blocks in one transient, `wp_styles_for_blocks`. On a palette page Colorplate answers it from a copy of its own for that palette, so pages with and without a palette don’t rewrite each other’s copy. If the transient isn’t in the shape Colorplate expects, it steps aside and lets WordPress write.
+WordPress keeps the styles of single blocks in one transient, `wp_styles_for_blocks`. On a palette page Colorplate answers it from a copy of its own for that palette, so pages with and without a palette don’t rewrite each other’s copy. If the transient isn’t in the shape Colorplate expects, Colorplate steps aside and lets WordPress write.
 
 ## What it stores
 
