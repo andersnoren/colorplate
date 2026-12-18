@@ -208,6 +208,7 @@ npm install
 | `npm run lint:js` | Checks the JavaScript |
 | `npm run lint:style` | Checks the styles |
 | `php tests/pair-test.php` | Tests the CSS reader behind the dark mode palette, with sound and broken stylesheets |
+| `php tests/palettes-test.php` | Tests that a theme palette listed twice, with its keys in another order, counts as one |
 | `phpcs` | Checks the PHP against the rules in `phpcs.xml.dist` |
 
 The PHP follows the WordPress coding standards (WordPress-Extra and PHPCompatibilityWP), as set up in `phpcs.xml.dist`. `phpcs` needs [PHP_CodeSniffer](https://github.com/PHPCSStandards/PHP_CodeSniffer) with the [WordPress Coding Standards](https://github.com/WordPress/WordPress-Coding-Standards) and [PHPCompatibilityWP](https://github.com/PHPCompatibility/PHPCompatibilityWP) installed, and is run from the plugin’s folder.
@@ -226,6 +227,7 @@ The code is organized like this:
 - `inc/editor.php` gives the editor the palettes and their previews, and shows the notice for classic themes.
 - `src/` holds the editor’s source: the panel in `src/panel.js`, the palette dialog in `src/library.js`, its color rows in `src/colors.js`, the color math in `src/color.js`, and the canvas preview in `src/preview.js`. `build/` holds the built files.
 - `tests/pair-test.php` tests the CSS reader on the command line, outside of WordPress.
+- `tests/palettes-test.php` tests the duplicate check for the theme’s palettes, the same way.
 - Two blueprints set up the WordPress Playground demo, a site on the Ipsum theme with pages in several of its palettes. `.wordpress-org/blueprints/blueprint.json`, for the Live Preview button on WordPress.org, installs Colorplate from the plugin directory; `blueprints/blueprint-github.json`, for the badge above, installs it from this repository. Change the demo content in both.
 
 ## Support
