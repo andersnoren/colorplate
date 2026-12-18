@@ -243,7 +243,11 @@
 }
 
 // No tint over the canvas while a palette is edited: its colors are the
-// preview. The dialog's own shadow sets it off.
-.colorplate-library__overlay.components-modal__screen-overlay {
-	background-color: transparent;
+// preview. The dialog's own shadow sets it off. On a narrow screen the
+// settings cover the canvas, so there the dialog keeps core's backdrop.
+@media (min-width: 782px) {
+
+	.colorplate-library__overlay.components-modal__screen-overlay {
+		background-color: transparent;
+	}
 }
