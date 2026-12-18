@@ -1,0 +1,51 @@
+{
+	"$schema": "https://playground.wordpress.net/blueprint-schema.json",
+	"meta": {
+		"title": "Colorplate",
+		"description": "Ipsum with three pages in palettes of their own: one of the theme’s palettes, a pair for light and dark mode, and a palette made with Colorplate. Logged in.",
+		"author": "andersnoren"
+	},
+	"landingPage": "/",
+	"preferredVersions": {
+		"php": "8.3",
+		"wp": "latest"
+	},
+	"steps": [
+		{
+			"step": "installTheme",
+			"themeData": {
+				"resource": "wordpress.org/themes",
+				"slug": "ipsum"
+			},
+			"options": {
+				"activate": true
+			}
+		},
+		{
+			"step": "installPlugin",
+			"pluginData": {
+				"resource": "wordpress.org/plugins",
+				"slug": "colorplate"
+			},
+			"options": {
+				"activate": true
+			}
+		},
+		{
+			"step": "setSiteOptions",
+			"options": {
+				"blogname": "Colorplate",
+				"blogdescription": "Every page in its own colors"
+			}
+		},
+		{
+			"step": "runPHP",
+			"code": "<?php\nrequire_once '/wordpress/wp-load.php';\n\n// The default post and page go.\nforeach ( array( 'sample-page' => 'page', 'hello-world' => 'post' ) as $slug => $type ) {\n\t$old = get_page_by_path( $slug, OBJECT, $type );\n\tif ( $old ) {\n\t\twp_delete_post( $old->ID, true );\n\t}\n}\n\n// One palette in the library, made from Ipsum's colors, as New palette in\n// the palette dialog would make it.\nupdate_option(\n\t'colorplate_palettes',\n\tarray(\n\t\t'ipsum' => array(\n\t\t\t'plumdemo' => array(\n\t\t\t\t'name'   => 'Plum',\n\t\t\t\t'colors' => array(\n\t\t\t\t\t'base'     => '#2a1630',\n\t\t\t\t\t'contrast' => '#f3e9ff',\n\t\t\t\t\t'accent-1' => '#ff8fc7',\n\t\t\t\t\t'accent-3' => '#ffffff',\n\t\t\t\t\t'accent-5' => '#ffffff12',\n\t\t\t\t\t'accent-6' => '#ffffff3d',\n\t\t\t\t),\n\t\t\t\t'from'   => '',\n\t\t\t),\n\t\t),\n\t),\n\tfalse\n);\n\n// The same content on each palette page, so the palettes can be compared.\nfunction colorplate_demo_body( $intro, $id ) {\n\t$edit = admin_url( 'post.php?post=' . $id . '&action=edit' );\n\treturn <<<HTML\n<!-- wp:paragraph {\"fontSize\":\"medium\"} -->\n<p class=\"has-medium-font-size\">{$intro}</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:paragraph -->\n<p>Everything on the page follows: the header and footer, <a href=\"#\">links like this one</a>, buttons, quotes and tables. The fonts, spacing and layout are Ipsum’s, as on every other page.</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:buttons -->\n<div class=\"wp-block-buttons\"><!-- wp:button -->\n<div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"{$edit}\">Edit this page</a></div>\n<!-- /wp:button -->\n\n<!-- wp:button {\"className\":\"is-style-outline\"} -->\n<div class=\"wp-block-button is-style-outline\"><a class=\"wp-block-button__link wp-element-button\" href=\"/\">All the pages</a></div>\n<!-- /wp:button --></div>\n<!-- /wp:buttons -->\n\n<!-- wp:quote -->\n<blockquote class=\"wp-block-quote\"><!-- wp:paragraph -->\n<p>A color plate was a page printed in color and bound into a book of black and white ones.</p>\n<!-- /wp:paragraph --><cite>Where the name comes from</cite></blockquote>\n<!-- /wp:quote -->\n\n<!-- wp:group {\"style\":{\"spacing\":{\"padding\":{\"top\":\"var:preset|spacing|40\",\"bottom\":\"var:preset|spacing|40\",\"left\":\"var:preset|spacing|40\",\"right\":\"var:preset|spacing|40\"},\"blockGap\":\"var:preset|spacing|20\"},\"border\":{\"radius\":\"10px\"}},\"backgroundColor\":\"accent-5\",\"layout\":{\"type\":\"constrained\"}} -->\n<div class=\"wp-block-group has-accent-5-background-color has-background\" style=\"border-radius:10px;padding-top:var(--wp--preset--spacing--40);padding-right:var(--wp--preset--spacing--40);padding-bottom:var(--wp--preset--spacing--40);padding-left:var(--wp--preset--spacing--40)\"><!-- wp:heading {\"level\":3} -->\n<h3 class=\"wp-block-heading\">Try another palette</h3>\n<!-- /wp:heading -->\n\n<!-- wp:paragraph -->\n<p>Open this page in the editor, then open Color palette in the page’s settings. Pick another palette and the page changes right away, or choose New palette to make your own.</p>\n<!-- /wp:paragraph --></div>\n<!-- /wp:group -->\nHTML;\n}\n\n$pages = array(\n\tarray( 'Evening', 'theme:evening', '', 'This page has Evening, one of Ipsum’s own color palettes. The rest of the site keeps Ipsum’s default colors.' ),\n\tarray( 'Sunrise and After Hours', 'theme:sunrise', 'theme:after-hours', 'This page has Sunrise, one of Ipsum’s own palettes, and After Hours for visitors whose device is set to dark mode. Switch your device between light and dark mode to see both.' ),\n\tarray( 'Plum', 'custom:plumdemo', '', 'This page has Plum, a palette made with Colorplate from Ipsum’s own colors. Open it in the editor to change any of its colors.' ),\n);\n$links = '';\nforeach ( $pages as $i => $page ) {\n\t$id = wp_insert_post(\n\t\tarray(\n\t\t\t'post_type'   => 'page',\n\t\t\t'post_title'  => $page[0],\n\t\t\t'post_status' => 'publish',\n\t\t\t'menu_order'  => $i + 1,\n\t\t)\n\t);\n\twp_update_post(\n\t\tarray(\n\t\t\t'ID'           => $id,\n\t\t\t'post_content' => colorplate_demo_body( $page[3], $id ),\n\t\t)\n\t);\n\tupdate_post_meta(\n\t\t$id,\n\t\t'_colorplate',\n\t\twp_slash(\n\t\t\twp_json_encode(\n\t\t\t\tarray(\n\t\t\t\t\t'ipsum' => array(\n\t\t\t\t\t\t'palette' => $page[1],\n\t\t\t\t\t\t'second'  => $page[2],\n\t\t\t\t\t),\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t);\n\t$links .= '<!-- wp:list-item --><li><a href=\"' . esc_url( get_permalink( $id ) ) . '\">' . esc_html( $page[0] ) . '</a></li><!-- /wp:list-item -->';\n}\n\n$home = wp_insert_post(\n\tarray(\n\t\t'post_type'     => 'page',\n\t\t'post_title'    => 'Home',\n\t\t'post_status'   => 'publish',\n\t\t'menu_order'    => 0,\n\t\t'page_template' => 'page-no-title',\n\t\t'post_content'  => '<!-- wp:group {\"align\":\"wide\",\"style\":{\"spacing\":{\"padding\":{\"top\":\"var:preset|spacing|50\",\"bottom\":\"var:preset|spacing|50\"},\"blockGap\":\"var:preset|spacing|30\"}},\"layout\":{\"type\":\"constrained\",\"justifyContent\":\"left\",\"contentSize\":\"720px\"}} -->\n<div class=\"wp-block-group alignwide\" style=\"padding-top:var(--wp--preset--spacing--50);padding-bottom:var(--wp--preset--spacing--50)\"><!-- wp:heading {\"level\":1,\"fontSize\":\"xx-large\"} -->\n<h1 class=\"wp-block-heading has-xx-large-font-size\">One page, its own colors.</h1>\n<!-- /wp:heading -->\n\n<!-- wp:paragraph {\"fontSize\":\"medium\"} -->\n<p class=\"has-medium-font-size\">Each of the pages below has a color palette of its own, picked in the editor with Colorplate. This page and the rest of the site keep Ipsum’s default colors.</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:list {\"fontSize\":\"large\"} -->\n<ul class=\"wp-block-list has-large-font-size\">' . $links . '</ul>\n<!-- /wp:list -->\n\n<!-- wp:buttons -->\n<div class=\"wp-block-buttons\"><!-- wp:button -->\n<div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"https://wordpress.org/plugins/colorplate/\">Get Colorplate</a></div>\n<!-- /wp:button --></div>\n<!-- /wp:buttons --></div>\n<!-- /wp:group -->',\n\t)\n);\nupdate_option( 'show_on_front', 'page' );\nupdate_option( 'page_on_front', $home );\n"
+		},
+		{
+			"step": "login",
+			"username": "admin",
+			"password": "password"
+		}
+	]
+}
