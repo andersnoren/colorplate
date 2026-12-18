@@ -36,7 +36,7 @@ import {
 } from '@wordpress/icons';
 
 import { ColorGroup, ContrastNotice, FixedNote } from './colors';
-import { Swatches } from './panel';
+import { Swatches, groupPalettes } from './panel';
 
 const same = ( a, b ) =>
 	( a ?? '' ).toLowerCase() === ( b ?? '' ).toLowerCase();
@@ -98,7 +98,6 @@ export default function Library( {
 		[ site ]
 	);
 	const custom = palettes.filter( ( palette ) => palette.kind === 'custom' );
-	const themes = palettes.filter( ( palette ) => palette.kind === 'theme' );
 	const find = ( id ) => palettes.find( ( palette ) => palette.id === id );
 
 	const first = () => {
@@ -304,6 +303,23 @@ export default function Library( {
 			: __( 'Not used on any page yet.', 'colorplate' );
 	}
 
+	// An item in the New palette menu: what a new palette starts as a copy of.
+	const startItem = ( palette, text, closeMenu ) => (
+		<MenuItem
+			key={ palette.id }
+			className="components-menu-items-choice"
+			onClick={ () => {
+				open( draftOf( palette, true ) );
+				closeMenu();
+			} }
+		>
+			<HStack justify="flex-start">
+				<Swatches palette={ palette } />
+				<span className="colorplate-item__title">{ text }</span>
+			</HStack>
+		</MenuItem>
+	);
+
 	// The dialog is titled for its view: the list, or the palette in it.
 	let title =
 		/* translators: Title of the dialog with the site's own palettes. */
@@ -403,56 +419,43 @@ export default function Library( {
 								variant: 'secondary',
 								__next40pxDefaultSize: true,
 							} }
+							popoverProps={ {
+								className: 'colorplate-start-menu',
+							} }
 						>
 							{ ( { onClose: closeMenu } ) => (
 								<>
 									<MenuGroup>
-										<MenuItem
-											onClick={ () => {
-												open(
-													draftOf( find( '' ), true )
-												);
-												closeMenu();
-											} }
-										>
-											{ __(
+										{ startItem(
+											find( '' ),
+											__(
 												'From the site’s colors',
 												'colorplate'
-											) }
-										</MenuItem>
-									</MenuGroup>
-									<MenuGroup
-										label={
-											/* translators: Heading in a menu, over the palettes a new one can be copied from. */
-											__( 'As a copy of', 'colorplate' )
-										}
-									>
-										{ [ ...themes, ...custom ].map(
-											( palette ) => (
-												<MenuItem
-													key={ palette.id }
-													onClick={ () => {
-														open(
-															draftOf(
-																palette,
-																true
-															)
-														);
-														closeMenu();
-													} }
-												>
-													<HStack justify="flex-start">
-														<Swatches
-															palette={ palette }
-														/>
-														<span className="colorplate-item__title">
-															{ palette.title }
-														</span>
-													</HStack>
-												</MenuItem>
-											)
+											),
+											closeMenu
 										) }
 									</MenuGroup>
+									{ groupPalettes(
+										// Not Lamplighter's own palette,
+										// which is edited there.
+										palettes.filter(
+											( palette ) =>
+												palette.kind !== 'lamplighter'
+										)
+									).map( ( group ) => (
+										<MenuGroup
+											key={ group.label }
+											label={ group.label }
+										>
+											{ group.palettes.map( ( palette ) =>
+												startItem(
+													palette,
+													palette.title,
+													closeMenu
+												)
+											) }
+										</MenuGroup>
+									) ) }
 								</>
 							) }
 						</DropdownMenu>

@@ -61,6 +61,41 @@ export function Swatches( { palette } ) {
 }
 
 /**
+ * Palettes in the groups the menus show them in: the theme's light and dark
+ * ones, the side the site's own colors are on first, then the site's own
+ * palettes. Empty groups are left out, and so is the first entry, the site's
+ * colors.
+ *
+ * @param {Object[]} palettes Palettes, the site's colors first.
+ * @return {{label: string, palettes: Object[]}[]} The groups.
+ */
+export function groupPalettes( palettes ) {
+	const themes = palettes.filter( ( palette ) => palette.kind === 'theme' );
+	const groups = [
+		{
+			label: _x( 'Light', 'group of palettes', 'colorplate' ),
+			palettes: themes.filter( ( palette ) => ! palette.dark ),
+		},
+		{
+			label: _x( 'Dark', 'group of palettes', 'colorplate' ),
+			palettes: themes.filter( ( palette ) => palette.dark ),
+		},
+	];
+	// The side the site's own colors are on comes first.
+	if ( palettes[ 0 ].dark ) {
+		groups.reverse();
+	}
+	groups.push( {
+		/* translators: Heading in the list of palettes, over the ones made on this site. */
+		label: __( 'Your palettes', 'colorplate' ),
+		palettes: palettes.filter( ( palette ) =>
+			[ 'custom', 'lamplighter' ].includes( palette.kind )
+		),
+	} );
+	return groups.filter( ( group ) => group.palettes.length );
+}
+
+/**
  * The palette picker: a row that opens a menu under it, with the site's
  * colors first, the theme's palettes grouped into dark and light, then the
  * site's own palettes.
@@ -84,29 +119,7 @@ function PalettePicker( {
 	named,
 } ) {
 	const site = palettes[ 0 ];
-	const themes = palettes.filter( ( palette ) => palette.kind === 'theme' );
-	const groups = [
-		{
-			label: _x( 'Light', 'group of palettes', 'colorplate' ),
-			palettes: themes.filter( ( palette ) => ! palette.dark ),
-		},
-		{
-			label: _x( 'Dark', 'group of palettes', 'colorplate' ),
-			palettes: themes.filter( ( palette ) => palette.dark ),
-		},
-	];
-	// The side the site's own colors are on comes first.
-	if ( site.dark ) {
-		groups.reverse();
-	}
-	groups.push( {
-		/* translators: Heading in the list of palettes, over the ones made on this site. */
-		label: __( 'Your palettes', 'colorplate' ),
-		palettes: palettes.filter( ( palette ) =>
-			[ 'custom', 'lamplighter' ].includes( palette.kind )
-		),
-	} );
-	const shown = groups.filter( ( group ) => group.palettes.length );
+	const shown = groupPalettes( palettes );
 	const renderItem = ( palette, close ) => (
 		<MenuItem
 			key={ palette.id }
@@ -115,7 +128,10 @@ function PalettePicker( {
 			isSelected={ palette.id === value.id }
 			icon={ palette.id === value.id ? check : null }
 			onClick={ () => {
-				onChange( palette.id );
+				// The chosen one again changes nothing, as in core's menus.
+				if ( palette.id !== value.id ) {
+					onChange( palette.id );
+				}
 				close();
 			} }
 		>
@@ -454,18 +470,28 @@ export default function Panel() {
 		editing ? editing.colors : null,
 		version
 	);
+	// Edits have the saved value's shape (it also says whether the user can
+	// pick), so the editor sees a choice put back as no change.
 	const pick = useCallback(
 		( id ) =>
 			editPost( {
-				colorplate: { palette: id, second: choice?.second ?? '' },
+				colorplate: {
+					...saved,
+					palette: id,
+					second: choice?.second ?? '',
+				},
 			} ),
-		[ editPost, choice?.second ]
+		[ editPost, saved, choice?.second ]
 	);
 	const pickSecond = ( id ) => {
 		// The canvas goes back to the first palette with the next second one.
 		setShowSecond( false );
 		editPost( {
-			colorplate: { palette: choice?.palette ?? '', second: id },
+			colorplate: {
+				...saved,
+				palette: choice?.palette ?? '',
+				second: id,
+			},
 		} );
 	};
 
