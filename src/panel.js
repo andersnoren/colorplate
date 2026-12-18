@@ -273,13 +273,19 @@ function secondHelp( pair, forDark, isSet, first ) {
 				'colorplate'
 			);
 		}
-		return first
+		if ( first ) {
+			return __(
+				'Without one, Lamplighter’s toggle is hidden on this page.',
+				'colorplate'
+			);
+		}
+		return forDark
 			? __(
-					'Without one, Lamplighter’s toggle is hidden on this page.',
+					'Without one, this page follows the site’s dark mode.',
 					'colorplate'
 				)
 			: __(
-					'Without one, Lamplighter’s toggle switches this page as the rest of the site.',
+					'Without one, this page follows the site’s light mode.',
 					'colorplate'
 				);
 	}
@@ -507,7 +513,7 @@ export default function Panel() {
 				);
 	} else if ( ! chosen.id ) {
 		firstHelp = __(
-			'This page has the site’s colors. Choose a palette to give it its own.',
+			'Choose a palette to give this page its own colors.',
 			'colorplate'
 		);
 	} else if ( ! second ) {
