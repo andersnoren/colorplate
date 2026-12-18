@@ -1,7 +1,7 @@
 <?php
 /**
  * Removes what the plugin has stored when the plugin is deleted: each page's
- * choice of palette, and the cached copies of the theme's palettes and their
+ * choice of palette, the library of custom palettes, and the cached copies of the theme's palettes and their
  * block styles.
  *
  * @package Colorplate
@@ -10,6 +10,7 @@
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
 delete_post_meta_by_key( '_colorplate' );
+delete_option( 'colorplate_palettes' );
 delete_transient( 'colorplate_palettes' );
 
 global $wpdb;

@@ -45,3 +45,95 @@
 .colorplate-help {
 	margin: 8px 0 0;
 }
+
+.colorplate-panel__actions {
+	margin-top: 12px;
+}
+
+// The palette dialog: the list of palettes beside the one being edited,
+// stacked on narrow screens.
+.colorplate-library__columns {
+	display: grid;
+	grid-template-columns: 240px minmax(0, 1fr);
+	gap: 32px;
+	align-items: start;
+
+	@media (max-width: 781px) {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+.colorplate-library__list .colorplate-item[aria-current="true"] {
+	background: #f0f0f0;
+}
+
+.colorplate-library__new {
+	justify-content: center;
+	width: 100%;
+}
+
+.colorplate-library__footer {
+	margin-top: 8px;
+}
+
+.colorplate-library__usage {
+	margin: 0;
+	padding-top: 10px;
+	color: #757575;
+}
+
+.colorplate-group {
+	min-width: 0;
+}
+
+.colorplate-colors__header {
+	margin-bottom: 8px;
+
+	.components-base-control__label {
+		margin-bottom: 0;
+	}
+}
+
+.colorplate-color {
+	display: block;
+}
+
+.colorplate-color__picker .components-color-picker {
+	padding: 0;
+}
+
+.colorplate-color__swatches {
+	flex-shrink: 0;
+}
+
+// A color's value, as core shows a custom color's hex value.
+.colorplate-color__value {
+	flex-shrink: 0;
+	color: #757575;
+	text-transform: uppercase;
+}
+
+// Core's arrow is a stroke in the text color.
+.colorplate-color__swatches .colorplate-color__arrow {
+	flex-shrink: 0;
+	color: #757575;
+}
+
+.colorplate-fixed,
+.colorplate-contrast {
+	margin: 0;
+
+	p,
+	ul {
+		margin: 0 0 4px;
+	}
+
+	ul {
+		list-style: disc;
+		padding-left: 20px;
+	}
+
+	li {
+		margin: 0;
+	}
+}

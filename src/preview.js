@@ -140,7 +140,7 @@ function composeFeatures( features ) {
 	if ( ! ourColors.has( color.palette ) ) {
 		heldColor = color;
 	}
-	const from = wanted ? wanted.color : heldColor;
+	const from = wanted?.color ?? heldColor;
 	if (
 		! from ||
 		COLOR_KEYS.every( ( key ) => color[ key ] === from[ key ] )
@@ -163,8 +163,10 @@ function composeFeatures( features ) {
  * the preview changes and whenever the editor's settings do, since the
  * editor sets its styles again from time to time (in the Site Editor, on
  * every change under Styles).
+ *
+ * @param {boolean} asked Whether the user asked for the change.
  */
-function sync() {
+function sync( asked = false ) {
 	if ( busy ) {
 		return;
 	}
@@ -183,14 +185,18 @@ function sync() {
 		seen = settings;
 		return;
 	}
-	// No more than a few changes a second, whatever the editor does.
-	const now = Date.now();
-	changes = changes.filter( ( time ) => now - time < 2000 );
-	if ( changes.length >= 10 ) {
-		retry = retry ?? setTimeout( later, 500 );
-		return;
+	// Putting the preview back after the editor has set its styles again:
+	// no more than a few times a second, whatever the editor does. A change
+	// the user asked for goes through at once.
+	if ( asked !== true ) {
+		const now = Date.now();
+		changes = changes.filter( ( time ) => now - time < 2000 );
+		if ( changes.length >= 10 ) {
+			retry = retry ?? setTimeout( later, 500 );
+			return;
+		}
+		changes.push( now );
 	}
-	changes.push( now );
 	busy = true;
 	dispatch( editorStore ).updateEditorSettings( {
 		styles: nextStyles,
@@ -211,39 +217,70 @@ let subscribed = false;
  * Sets the preview to show.
  *
  * @param {Object|null} preview A preview, or null for the site's colors.
+ * @param {Object|null} live    Colors by slug to show over it: the ones being
+ *                              edited in the palette dialog.
  */
-function show( preview ) {
+function show( preview, live = null ) {
 	wanted = preview;
+	if ( live ) {
+		// The palette's colors are CSS variables, so new values for them
+		// are all it takes to show a change before it is saved.
+		const css = `:root{${ Object.entries( live )
+			.map(
+				( [ slug, color ] ) =>
+					`--wp--preset--color--${ slug }:${ color }`
+			)
+			.join( ';' ) }}`;
+		wanted = {
+			styles: [
+				...( preview?.styles ?? [] ),
+				{ css, isGlobalStyles: true, colorplate: 'live' },
+			],
+			color: preview?.color,
+		};
+	}
 	seen = null;
 	if ( ! subscribed ) {
 		subscribed = true;
-		subscribe( sync, editorStore );
+		subscribe( () => sync(), editorStore );
 	}
-	sync();
+	sync( true );
+}
+
+/**
+ * Forgets a palette's preview, after the palette changed.
+ *
+ * @param {string} id Palette id.
+ */
+export function forgetPreview( id ) {
+	previews.delete( id );
 }
 
 /**
  * Shows a palette in the canvas while the component using it is mounted.
  *
- * @param {string} id     Palette id, or '' for the site's colors.
- * @param {number} postId The post being edited.
+ * @param {string}      id      Palette id, or '' for the site's colors.
+ * @param {number}      postId  The post being edited.
+ * @param {Object|null} live    Colors by slug to show over the palette.
+ * @param {number}      version Changes when the palette's preview has to be
+ *                              asked for again.
  */
-export function usePreview( id, postId ) {
+export function usePreview( id, postId, live = null, version = 0 ) {
 	useEffect( () => {
 		if ( ! id ) {
-			show( null );
+			show( null, live );
 			return;
 		}
 		let current = true;
 		getPreview( id, postId ).then(
 			( preview ) => {
 				if ( current ) {
-					show( preview );
+					show( preview, live );
 				}
 			},
 			() => {
 				if ( current ) {
-					show( null );
+					show( null, live );
 					dispatch( noticesStore ).createErrorNotice(
 						__(
 							'The palette couldn’t be shown in the editor.',
@@ -257,6 +294,6 @@ export function usePreview( id, postId ) {
 		return () => {
 			current = false;
 		};
-	}, [ id, postId ] );
+	}, [ id, postId, live, version ] );
 	useEffect( () => () => show( null ), [] );
 }

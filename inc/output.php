@@ -74,12 +74,16 @@ function colorplate_forget_stylesheet() {
 }
 
 /**
- * Replaces the colors in the site's own styles with the palette's.
+ * Puts the palette's colors in place of the site's own.
  *
- * As the Site Editor when a palette is picked under Styles: the site's color
- * settings are removed and the palette's take their place. Typography,
- * spacing and everything else stay. Colors the site has added to the palette
- * are kept, since content may use them.
+ * A theme palette, as the Site Editor when a palette is picked under Styles:
+ * the site's color settings are removed and the palette's take their place.
+ * Typography, spacing and everything else stay. Colors the site has added to
+ * the palette are kept, since content may use them.
+ *
+ * A palette of the library has colors of its own, which go over those of the
+ * theme palette it was copied from, or over the site's, and over the colors
+ * the site has added.
  *
  * @param WP_Theme_JSON_Data $theme_json The site's styles.
  * @return WP_Theme_JSON_Data
@@ -96,13 +100,26 @@ function colorplate_filter_user_data( $theme_json ) {
 	$presets = array( 'palette', 'gradients', 'duotone' );
 	$site    = $theme_json->get_data();
 	$colors  = $palette['data'];
-	if ( $palette['replace'] ) {
-		$added = array();
-		foreach ( $presets as $preset ) {
-			if ( ! empty( $site['settings']['color'][ $preset ]['custom'] ) ) {
-				$added[ $preset ]['custom'] = $site['settings']['color'][ $preset ]['custom'];
-			}
+	$own     = $palette['colors'] ?? array();
+	$recolor = fn( $entries ) => array_map( fn( $color ) => isset( $color['slug'], $own[ $color['slug'] ] ) ? array( 'color' => $own[ $color['slug'] ] ) + $color : $color, array_values( (array) $entries ) );
+	$added   = array();
+	foreach ( $presets as $preset ) {
+		if ( ! empty( $site['settings']['color'][ $preset ]['custom'] ) ) {
+			$added[ $preset ]['custom'] = $site['settings']['color'][ $preset ]['custom'];
 		}
+	}
+	if ( $own ) {
+		// Its colors go over the palette it was copied from, or over the
+		// theme's colors as the site has them.
+		$base = $colors['settings']['color']['palette'] ?? $site['settings']['color']['palette']['theme'] ?? colorplate_get_palettes()['default']['data']['settings']['color']['palette'] ?? array();
+		if ( $base ) {
+			$colors['settings']['color']['palette'] = $recolor( $base );
+		}
+		if ( isset( $added['palette'] ) ) {
+			$added['palette']['custom'] = $recolor( $added['palette']['custom'] );
+		}
+	}
+	if ( $palette['replace'] ) {
 		$site = colorplate_remove_colors( $site );
 		if ( $added ) {
 			$site['settings']['color'] = $added;
@@ -115,6 +132,9 @@ function colorplate_filter_user_data( $theme_json ) {
 		if ( isset( $colors['settings']['color'][ $preset ] ) ) {
 			$colors['settings']['color'][ $preset ] = array( 'theme' => $colors['settings']['color'][ $preset ] );
 		}
+	}
+	if ( $own && ! $palette['replace'] && isset( $added['palette'] ) ) {
+		$colors['settings']['color']['palette']['custom'] = $added['palette']['custom'];
 	}
 	return $theme_json->update_with( $colors );
 }

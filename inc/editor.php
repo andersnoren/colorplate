@@ -51,36 +51,144 @@ function colorplate_get_editor_preview( $palette ) {
 }
 
 /**
- * Returns the palettes for the panel: the site's own colors first, under the
- * id '', then the theme's.
+ * Returns the site's colors in palette order: the theme's as the site has
+ * them now, then the ones added under Styles.
  *
- * @return array[] Each with `id`, `title`, `colors` (its first four, for the
- *                 stripes), `dark`, and `same` for a palette that is what the
- *                 site has now.
+ * @return array `theme` and `custom`, each a list of colors with `slug`,
+ *               `name` and `color`.
+ */
+function colorplate_get_site_colors() {
+	$lists = (array) wp_get_global_settings( array( 'color', 'palette' ) );
+	$valid = fn( $entries ) => array_values( array_filter( (array) $entries, fn( $color ) => isset( $color['slug'], $color['color'] ) ) );
+	return array(
+		'theme'  => $valid( $lists['theme'] ?? array() ),
+		'custom' => $valid( $lists['custom'] ?? array() ),
+	);
+}
+
+/**
+ * Returns which palette colors a palette's styles use for what, for the
+ * contrast check: from its own styles where they say, else from the site's.
+ *
+ * @param array $styles A palette's theme.json styles.
+ * @return array `background`, `text`, `accent`, `heading`, `buttonText` and
+ *               `buttonBack`, each with `slug` (a palette color, or null) and
+ *               `raw` (a fixed color, or null).
+ */
+function colorplate_color_roles( $styles = array() ) {
+	$site  = colorplate_get_site_colors();
+	$slugs = array_column( array_merge( $site['theme'], $site['custom'] ), 'slug' );
+	$get   = fn( $path ) => _wp_array_get( $styles, $path ) ?? wp_get_global_styles( $path );
+	$use   = function ( $value, $fallbacks = array() ) use ( $slugs ) {
+		$slug = colorplate_preset_slug( $value );
+		return array(
+			'slug' => $slug ?? ( array_values( array_intersect( $fallbacks, $slugs ) )[0] ?? null ),
+			'raw'  => ! $slug && is_string( $value ) && colorplate_rgb( $value, array() ) ? $value : null,
+		);
+	};
+	$text  = $use( $get( array( 'color', 'text' ) ), array( 'contrast', 'foreground' ) );
+	$link  = $get( array( 'elements', 'link', 'color', 'text' ) );
+	// A gradient set for buttons by the palette replaces the background color.
+	$back = _wp_array_get( $styles, array( 'elements', 'button', 'color', 'gradient' ) ) && ! _wp_array_get( $styles, array( 'elements', 'button', 'color', 'background' ) ) ? null : $get( array( 'elements', 'button', 'color', 'background' ) );
+	return array(
+		'background' => $use( $get( array( 'color', 'background' ) ), array( 'base', 'background' ) ),
+		'text'       => $text,
+		// Links: the text color when they inherit it, nothing when unset.
+		'accent'     => is_string( $link ) && preg_match( '/^\s*(?:inherit|currentcolor)\s*$/i', $link ) ? $text : $use( $link ),
+		'heading'    => $use( $get( array( 'elements', 'heading', 'color', 'text' ) ) ),
+		'buttonText' => $use( $get( array( 'elements', 'button', 'color', 'text' ) ) ),
+		'buttonBack' => $use( $back ),
+	);
+}
+
+/**
+ * Returns which parts of the site are set to fixed colors under Styles, which
+ * a palette's colors can't change.
+ *
+ * @return string[] Of `background`, `text`, `link`, `button`, `heading`,
+ *                  `caption` and `cite`.
+ */
+function colorplate_fixed_colors() {
+	$styles = (array) wp_get_global_styles();
+	// A value that uses no palette color (or other variable) and isn't a keyword.
+	$fixed  = fn( $value ) => is_string( $value ) && '' !== trim( $value ) && ! preg_match( '/var\b|^\s*(?:inherit|initial|unset|currentcolor|transparent)\s*$/i', $value );
+	$checks = array(
+		'background' => array( array( 'color', 'background' ) ),
+		'text'       => array( array( 'color', 'text' ) ),
+		'link'       => array( array( 'elements', 'link', 'color', 'text' ), array( 'elements', 'link', ':hover', 'color', 'text' ) ),
+		'button'     => array( array( 'elements', 'button', 'color', 'text' ), array( 'elements', 'button', 'color', 'background' ) ),
+		'heading'    => array(),
+		'caption'    => array( array( 'elements', 'caption', 'color', 'text' ), array( 'elements', 'caption', 'color', 'background' ) ),
+		'cite'       => array( array( 'elements', 'cite', 'color', 'text' ) ),
+	);
+	foreach ( array( 'heading', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6' ) as $element ) {
+		$checks['heading'][] = array( 'elements', $element, 'color', 'text' );
+		$checks['heading'][] = array( 'elements', $element, 'color', 'background' );
+	}
+	$found = array();
+	foreach ( $checks as $id => $paths ) {
+		foreach ( $paths as $path ) {
+			if ( $fixed( _wp_array_get( $styles, $path ) ) ) {
+				$found[] = $id;
+				break;
+			}
+		}
+	}
+	return $found;
+}
+
+/**
+ * Returns the palettes for the panel: the site's own colors first, under the
+ * id '', then the theme's, the library's and Lamplighter's custom palette.
+ *
+ * @return array[] Each with `id`, `title`, `kind` (`site`, `theme`, `custom`
+ *                 or `lamplighter`), `values` (its colors by slug, for every
+ *                 color the site has), `dark`, `roles` (see
+ *                 colorplate_color_roles()), and `same` for a theme palette
+ *                 that is what the site has now. The library's also have
+ *                 `from`.
  */
 function colorplate_get_editor_palettes() {
+	$site    = colorplate_get_site_colors();
 	$colors  = fn( $entries ) => array_map( 'strtolower', array_column( (array) $entries, 'color', 'slug' ) );
-	$site    = $colors( wp_get_global_settings( array( 'color', 'palette', 'theme' ) ) );
-	$current = colorplate_get_background();
-	$out     = array(
-		array(
-			'id'     => '',
-			'title'  => '',
-			'colors' => array_slice( array_values( $site ), 0, 4 ),
-			'dark'   => $current['dark'],
+	$current = $colors( array_merge( $site['theme'], $site['custom'] ) );
+	$themes  = colorplate_get_palettes();
+	// Whether a palette is dark: by the color its styles put behind the page.
+	$item = function ( $id, $kind, $title, $values, $styles ) use ( $current ) {
+		$roles      = colorplate_color_roles( $styles );
+		$background = colorplate_rgb( $roles['background']['raw'] ?? $values[ $roles['background']['slug'] ] ?? '', $values );
+		return array(
+			'id'     => $id,
+			'kind'   => $kind,
+			'title'  => $title,
+			'values' => (object) ( $values + $current ),
+			'dark'   => $background && colorplate_luminance( $background ) < 0.2,
+			'roles'  => $roles,
 			'same'   => false,
-		),
-	);
-	foreach ( colorplate_get_palettes() as $slug => $palette ) {
-		$own        = $colors( $palette['data']['settings']['color']['palette'] );
-		$background = colorplate_get_background( $palette['data'] );
-		$out[]      = array(
-			'id'     => 'theme:' . $slug,
-			'title'  => $palette['title'],
-			'colors' => array_slice( array_values( $own ), 0, 4 ),
-			'dark'   => $background['dark'],
-			'same'   => $own === $site && $background['hex'] === $current['hex'],
 		);
+	};
+	$out  = array( $item( '', 'site', '', $current, array() ) );
+	foreach ( $themes as $slug => $palette ) {
+		$own   = $colors( $palette['data']['settings']['color']['palette'] );
+		$entry = $item( 'theme:' . $slug, 'theme', $palette['title'], $own, $palette['data']['styles'] ?? array() );
+		// The site's own colors under another name change nothing.
+		$entry['same'] = ! array_diff_assoc( $own, $colors( $site['theme'] ) ) && ! array_diff_assoc( $colors( $site['theme'] ), $own ) && ! strcmp( (string) colorplate_get_background()['hex'], (string) colorplate_get_background( $palette['data'] )['hex'] );
+		$out[]         = $entry;
+	}
+	$library = array();
+	foreach ( array_keys( colorplate_get_library() ) as $key ) {
+		$library[] = 'custom:' . $key;
+	}
+	$library[] = 'lamplighter:own';
+	foreach ( $library as $id ) {
+		$palette = colorplate_get_palette( $id );
+		if ( ! $palette ) {
+			continue;
+		}
+		$from          = $palette['from'] ? $themes[ $palette['from'] ]['data'] : array();
+		$entry         = $item( $id, 'lamplighter:own' === $id ? 'lamplighter' : 'custom', $palette['title'], $palette['colors'] + $colors( $from['settings']['color']['palette'] ?? array() ), $from['styles'] ?? array() );
+		$entry['from'] = $palette['from'];
+		$out[]         = $entry;
 	}
 	return $out;
 }
@@ -108,6 +216,11 @@ function colorplate_enqueue_editor() {
 		'palettes'  => colorplate_get_editor_palettes(),
 		'postTypes' => colorplate_get_post_types(),
 		'previews'  => array(),
+		// For the palette dialog: the site's colors, which parts of it have
+		// fixed colors, and whether this user can make and change palettes.
+		'colors'    => colorplate_get_site_colors(),
+		'fixed'     => colorplate_fixed_colors(),
+		'canEdit'   => current_user_can( 'edit_theme_options' ),
 	);
 	// The preview of the palette this post has now, so the canvas doesn't
 	// start in the site's colors.

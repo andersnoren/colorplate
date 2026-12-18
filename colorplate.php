@@ -21,11 +21,13 @@ require __DIR__ . '/inc/palettes.php';
 require __DIR__ . '/inc/pages.php';
 require __DIR__ . '/inc/resolve.php';
 require __DIR__ . '/inc/output.php';
+require __DIR__ . '/inc/library.php';
 require __DIR__ . '/inc/editor.php';
 
 add_action( 'init', 'colorplate_register_meta' );
 add_action( 'rest_api_init', 'colorplate_register_rest_field' );
 add_action( 'rest_api_init', 'colorplate_register_routes' );
+add_action( 'rest_api_init', 'colorplate_register_library_routes' );
 add_action( 'enqueue_block_editor_assets', 'colorplate_enqueue_editor' );
 add_action( 'admin_notices', 'colorplate_classic_theme_notice' );
 add_filter( 'rest_request_after_callbacks', 'colorplate_save_autosave', 10, 3 );

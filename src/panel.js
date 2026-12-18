@@ -3,6 +3,7 @@
  */
 import { __, _x, sprintf } from '@wordpress/i18n';
 import { useDispatch, useSelect } from '@wordpress/data';
+import { useCallback, useState } from '@wordpress/element';
 import {
 	PluginDocumentSettingPanel,
 	store as editorStore,
@@ -12,6 +13,7 @@ import {
 // editor. Recheck them on each release.
 /* eslint-disable @wordpress/no-unsafe-wp-apis */
 import {
+	Button,
 	Dropdown,
 	FlexItem,
 	MenuGroup,
@@ -24,7 +26,8 @@ import {
 /* eslint-enable @wordpress/no-unsafe-wp-apis */
 import { check } from '@wordpress/icons';
 
-import { usePreview } from './preview';
+import Library from './library';
+import { forgetPreview, usePreview } from './preview';
 
 /**
  * A palette's first four colors as stripes, as core previews color variations
@@ -33,44 +36,56 @@ import { usePreview } from './preview';
  *
  * Hidden from screen readers: the title beside it names the palette.
  *
- * @param {Object}   props
- * @param {string[]} props.colors Colors.
+ * @param {Object} props
+ * @param {Object} props.palette A palette, with its colors by slug.
  */
-function Swatches( { colors } ) {
+export function Swatches( { palette } ) {
 	return (
 		<span className="colorplate-swatches" aria-hidden="true">
-			{ colors.map( ( color, index ) => (
-				<span key={ index } style={ { background: color } } />
-			) ) }
+			{ Object.values( palette.values )
+				.slice( 0, 4 )
+				.map( ( color, index ) => (
+					<span key={ index } style={ { background: color } } />
+				) ) }
 		</span>
 	);
 }
 
 /**
  * The palette picker: a row that opens a menu under it, with the site's
- * colors first and the theme's palettes grouped into dark and light.
+ * colors first, the theme's palettes grouped into dark and light, then the
+ * site's own palettes.
  *
  * @param {Object}               props
  * @param {Object[]}             props.palettes Palettes to choose from, the site's colors first.
  * @param {Object}               props.value    The chosen palette.
  * @param {(id: string) => void} props.onChange Called with a palette's id.
+ * @param {(() => void)|null}    props.onNew    Starts a new palette (null: not offered).
  */
-function PalettePicker( { palettes, value, onChange } ) {
-	const [ site, ...others ] = palettes;
+function PalettePicker( { palettes, value, onChange, onNew } ) {
+	const site = palettes[ 0 ];
+	const themes = palettes.filter( ( palette ) => palette.kind === 'theme' );
 	const groups = [
 		{
 			label: _x( 'Light', 'group of palettes', 'colorplate' ),
-			palettes: others.filter( ( palette ) => ! palette.dark ),
+			palettes: themes.filter( ( palette ) => ! palette.dark ),
 		},
 		{
 			label: _x( 'Dark', 'group of palettes', 'colorplate' ),
-			palettes: others.filter( ( palette ) => palette.dark ),
+			palettes: themes.filter( ( palette ) => palette.dark ),
 		},
 	];
 	// The side the site's own colors are on comes first.
 	if ( site.dark ) {
 		groups.reverse();
 	}
+	groups.push( {
+		/* translators: Heading in the list of palettes, over the ones made on this site. */
+		label: __( 'Your palettes', 'colorplate' ),
+		palettes: palettes.filter( ( palette ) =>
+			[ 'custom', 'lamplighter' ].includes( palette.kind )
+		),
+	} );
 	const shown = groups.filter( ( group ) => group.palettes.length );
 	const renderItem = ( palette, close ) => (
 		<MenuItem
@@ -85,7 +100,7 @@ function PalettePicker( { palettes, value, onChange } ) {
 			} }
 		>
 			<HStack justify="flex-start">
-				<Swatches colors={ palette.colors } />
+				<Swatches palette={ palette } />
 				<span className="colorplate-item__title">
 					{ palette.title }
 				</span>
@@ -110,7 +125,7 @@ function PalettePicker( { palettes, value, onChange } ) {
 						) }
 					>
 						<HStack justify="flex-start">
-							<Swatches colors={ value.colors } />
+							<Swatches palette={ value } />
 							<FlexItem
 								isBlock
 								className="colorplate-item__title"
@@ -138,6 +153,18 @@ function PalettePicker( { palettes, value, onChange } ) {
 							) }
 						</MenuGroup>
 					) ) }
+					{ onNew && (
+						<MenuGroup>
+							<MenuItem
+								onClick={ () => {
+									onClose();
+									onNew();
+								} }
+							>
+								{ __( 'New palette', 'colorplate' ) }
+							</MenuItem>
+						</MenuGroup>
+					) }
 				</NavigableMenu>
 			) }
 		/>
@@ -159,16 +186,39 @@ export default function Panel() {
 		};
 	}, [] );
 	const { editPost } = useDispatch( editorStore );
-	const { palettes = [], postTypes = [] } = window.colorplateEditor ?? {};
+	const { postTypes = [], canEdit = false } = window.colorplateEditor ?? {};
+	// The palettes, as PHP gave them and as the dialog changes them.
+	const [ palettes, setPalettes ] = useState(
+		() => window.colorplateEditor?.palettes ?? []
+	);
+	// Where the palette dialog starts, while it is open.
+	const [ dialog, setDialog ] = useState( null );
+	// The palette the dialog is editing, to show in the canvas, and a count
+	// that goes up when saved palettes have to be asked for again.
+	const [ editing, setEditing ] = useState( null );
+	const [ version, setVersion ] = useState( 0 );
 
 	const supported = postTypes.includes( postType ) && !! saved;
-	// A palette that is gone (another theme's, or removed in a theme update)
-	// shows as Default. The stored choice stays until another one is made.
+	// A palette that is gone (another theme's, deleted, or removed in a theme
+	// update) shows as Default. The stored choice stays until another one is
+	// made.
 	const chosen =
 		( supported &&
 			palettes.find( ( palette ) => palette.id === choice?.palette ) ) ||
 		palettes[ 0 ];
-	usePreview( chosen?.id ?? '', postId );
+	usePreview(
+		editing ? editing.id : ( chosen?.id ?? '' ),
+		postId,
+		editing ? editing.colors : null,
+		version
+	);
+	const pick = useCallback(
+		( id ) =>
+			editPost( {
+				colorplate: { palette: id, second: choice?.second ?? '' },
+			} ),
+		[ editPost, choice?.second ]
+	);
 
 	if ( ! supported || saved.can_pick === false || ! chosen ) {
 		return null;
@@ -196,14 +246,8 @@ export default function Panel() {
 			<PalettePicker
 				palettes={ named }
 				value={ named.find( ( palette ) => palette.id === chosen.id ) }
-				onChange={ ( id ) =>
-					editPost( {
-						colorplate: {
-							palette: id,
-							second: choice?.second ?? '',
-						},
-					} )
-				}
+				onChange={ pick }
+				onNew={ canEdit ? () => setDialog( { copy: '' } ) : null }
 			/>
 			<p className="colorplate-help components-base-control__help">
 				{ chosen.id
@@ -216,6 +260,59 @@ export default function Panel() {
 							'colorplate'
 						) }
 			</p>
+			{ canEdit && chosen.kind !== 'site' && (
+				<HStack
+					justify="flex-start"
+					className="colorplate-panel__actions"
+				>
+					{ chosen.kind === 'custom' && (
+						<Button
+							variant="secondary"
+							size="compact"
+							onClick={ () => setDialog( { edit: chosen.id } ) }
+						>
+							{
+								/* translators: Button that opens the chosen palette for editing. */
+								__( 'Edit palette', 'colorplate' )
+							}
+						</Button>
+					) }
+					{ chosen.kind !== 'lamplighter' && (
+						<Button
+							variant="tertiary"
+							size="compact"
+							onClick={ () => setDialog( { copy: chosen.id } ) }
+						>
+							{
+								/* translators: Button that makes a copy of the chosen palette, to edit. */
+								__( 'Duplicate', 'colorplate' )
+							}
+						</Button>
+					) }
+				</HStack>
+			) }
+			{ chosen.kind === 'lamplighter' && (
+				<p className="colorplate-help components-base-control__help">
+					{ __(
+						'This palette is edited in Lamplighter, in the settings of its toggle.',
+						'colorplate'
+					) }
+				</p>
+			) }
+			{ dialog && (
+				<Library
+					palettes={ palettes }
+					start={ dialog }
+					onChange={ setPalettes }
+					onCreated={ pick }
+					onSaved={ ( id ) => {
+						forgetPreview( id );
+						setVersion( ( count ) => count + 1 );
+					} }
+					onPreview={ setEditing }
+					onClose={ () => setDialog( null ) }
+				/>
+			) }
 		</PluginDocumentSettingPanel>
 	);
 }

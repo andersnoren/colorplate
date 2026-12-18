@@ -119,8 +119,8 @@ function colorplate_get_palettes() {
 	// and context core uses for a variation's title.
 	$domain = wp_get_theme()->get( 'TextDomain' );
 	foreach ( $palettes as $slug => $palette ) {
-		/* translators: The name of the theme's own palette, among its other palettes. */
-		$palettes[ $slug ]['title'] = 'default' === $slug ? _x( 'Default', 'palette name', 'colorplate' ) : translate_settings_using_i18n_schema( 'Style variation name', $palette['title'], $domain );
+		/* translators: The name of the theme's own palette, among its other palettes. “Default” alone is the choice of no palette. */
+		$palettes[ $slug ]['title'] = 'default' === $slug ? __( 'Theme default', 'colorplate' ) : translate_settings_using_i18n_schema( 'Style variation name', $palette['title'], $domain );
 	}
 	return $palettes;
 }
@@ -220,25 +220,52 @@ function colorplate_get_background( $data = null ) {
 
 /**
  * Returns a palette by the id a page stores for it: `theme:<slug>` for one of
- * the theme's palettes.
+ * the theme's palettes, `custom:<id>` for one of the library's, and
+ * `lamplighter:own` for the custom palette made in Lamplighter.
  *
  * @param string $id Palette id.
- * @return array|null The palette, with its `id`, `title`, `data` and whether
- *                    it replaces the site's own color settings. Null if it
- *                    doesn't exist in the active theme.
+ * @return array|null The palette, or null if it doesn't exist in the active
+ *                    theme. With its `id` and `title`; `data`, the theme.json
+ *                    data of the theme palette it is or was copied from;
+ *                    `replace`, whether that takes the place of the site's
+ *                    own color settings; and `colors`, its own colors by
+ *                    slug, which go over the palette's.
  */
 function colorplate_get_palette( $id ) {
-	if ( ! is_string( $id ) || ! str_starts_with( $id, 'theme:' ) ) {
+	if ( ! is_string( $id ) || ! str_contains( $id, ':' ) ) {
 		return null;
 	}
-	$palette = colorplate_get_palettes()[ substr( $id, 6 ) ] ?? null;
-	if ( ! $palette ) {
+	list( $kind, $key ) = explode( ':', $id, 2 );
+	$themes             = colorplate_get_palettes();
+	if ( 'theme' === $kind ) {
+		return isset( $themes[ $key ] ) ? array(
+			'id'      => $id,
+			'title'   => $themes[ $key ]['title'],
+			'data'    => $themes[ $key ]['data'],
+			'replace' => true,
+			'colors'  => array(),
+		) : null;
+	}
+	$own = null;
+	if ( 'custom' === $kind ) {
+		$own = colorplate_get_library()[ $key ] ?? null;
+	} elseif ( 'lamplighter:own' === $id && function_exists( 'lamplighter_get_config' ) ) {
+		// Lamplighter's own custom palette, as it stores it. Edited there.
+		$own = get_option( 'lamplighter' )['own'][ get_stylesheet() ] ?? null;
+		$own = is_array( $own ) && ! empty( $own['colors'] ) ? colorplate_sanitize_palette( array( 'name' => __( 'Lamplighter’s custom palette', 'colorplate' ) ) + $own ) : null;
+	}
+	if ( ! $own ) {
 		return null;
 	}
+	// Copied from a theme palette, it keeps that palette's styles. Made from
+	// the site's colors, or with that palette gone, it keeps the site's.
+	$from = $themes[ $own['from'] ] ?? null;
 	return array(
 		'id'      => $id,
-		'title'   => $palette['title'],
-		'data'    => $palette['data'],
-		'replace' => true,
+		'title'   => $own['name'],
+		'data'    => $from ? $from['data'] : array( 'version' => 3 ),
+		'replace' => (bool) $from,
+		'colors'  => $own['colors'],
+		'from'    => $from ? $own['from'] : '',
 	);
 }
