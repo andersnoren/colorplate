@@ -614,6 +614,14 @@ export default function Panel() {
 			'colorplate'
 		);
 	}
+	// The second picker starts as a link, so a page with no palettes has one
+	// picker. It is open once asked for or set, and, with Lamplighter
+	// active, on a page with a palette: there it says that the toggle is
+	// hidden without a second one.
+	const showSecondPicker =
+		!! second ||
+		addSecond ||
+		( pair.lamplighter === 'active' && !! chosen.id );
 	return (
 		<PluginDocumentSettingPanel
 			name="palette"
@@ -647,7 +655,7 @@ export default function Panel() {
 					) }
 					{ chosen.kind === 'lamplighter' && <LamplighterNote /> }
 				</VStack>
-				{ ( second || addSecond || pair.lamplighter === 'active' ) && (
+				{ showSecondPicker && (
 					<SecondPalette
 						palettes={ palettes }
 						first={ chosen }
@@ -661,7 +669,7 @@ export default function Panel() {
 						focus={ addSecond }
 					/>
 				) }
-				{ ! second && ! addSecond && pair.lamplighter !== 'active' && (
+				{ ! showSecondPicker && (
 					<HStack justify="flex-start">
 						<Button
 							variant="link"
