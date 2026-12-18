@@ -294,37 +294,135 @@ function editStart( palette ) {
 }
 
 /**
+ * The panel's sentences about what is being edited. They say “this page”,
+ * for pages and every other post type, and “this post” for posts: whole
+ * sentences for each, so nothing is put together from parts.
+ *
+ * @param {boolean} post Whether a post is being edited.
+ * @return {Object} The sentences, by a short name.
+ */
+function sentences( post ) {
+	if ( post ) {
+		return {
+			pairToggle: __(
+				'Lamplighter’s toggle switches between the two palettes on this post.',
+				'colorplate'
+			),
+			toggleHidden: __(
+				'Without one, Lamplighter’s toggle is hidden on this post.',
+				'colorplate'
+			),
+			followsDark: __(
+				'Without one, this post follows the site’s dark mode.',
+				'colorplate'
+			),
+			followsLight: __(
+				'Without one, this post follows the site’s light mode.',
+				'colorplate'
+			),
+			siteInDark: __(
+				'In dark mode, this post has the site’s colors.',
+				'colorplate'
+			),
+			siteInLight: __(
+				'In light mode, this post has the site’s colors.',
+				'colorplate'
+			),
+			choose: __(
+				'Choose a palette to give this post its own colors.',
+				'colorplate'
+			),
+			ownView: __(
+				'Used on this post’s own view. The rest of the site keeps its colors.',
+				'colorplate'
+			),
+			/* translators: %s: The name of a palette, such as Dusk. */
+			nowOne: __(
+				'%s is now this post’s palette. Save the post to keep it.',
+				'colorplate'
+			),
+			/* translators: %s: The name of a palette, such as Dusk. */
+			nowDark: __(
+				'%s is now this post’s dark mode palette. Save the post to keep it.',
+				'colorplate'
+			),
+			/* translators: %s: The name of a palette, such as Dusk. */
+			nowLight: __(
+				'%s is now this post’s light mode palette. Save the post to keep it.',
+				'colorplate'
+			),
+		};
+	}
+	return {
+		pairToggle: __(
+			'Lamplighter’s toggle switches between the two palettes on this page.',
+			'colorplate'
+		),
+		toggleHidden: __(
+			'Without one, Lamplighter’s toggle is hidden on this page.',
+			'colorplate'
+		),
+		followsDark: __(
+			'Without one, this page follows the site’s dark mode.',
+			'colorplate'
+		),
+		followsLight: __(
+			'Without one, this page follows the site’s light mode.',
+			'colorplate'
+		),
+		siteInDark: __(
+			'In dark mode, this page has the site’s colors.',
+			'colorplate'
+		),
+		siteInLight: __(
+			'In light mode, this page has the site’s colors.',
+			'colorplate'
+		),
+		choose: __(
+			'Choose a palette to give this page its own colors.',
+			'colorplate'
+		),
+		ownView: __(
+			'Used on this page’s own view. The rest of the site keeps its colors.',
+			'colorplate'
+		),
+		/* translators: %s: The name of a palette, such as Dusk. */
+		nowOne: __(
+			'%s is now this page’s palette. Save the page to keep it.',
+			'colorplate'
+		),
+		/* translators: %s: The name of a palette, such as Dusk. */
+		nowDark: __(
+			'%s is now this page’s dark mode palette. Save the page to keep it.',
+			'colorplate'
+		),
+		/* translators: %s: The name of a palette, such as Dusk. */
+		nowLight: __(
+			'%s is now this page’s light mode palette. Save the page to keep it.',
+			'colorplate'
+		),
+	};
+}
+
+/**
  * The help text under the second palette: what shows it to visitors.
  *
  * @param {Object}  pair    How a second palette is shown on this site, from PHP.
  * @param {boolean} forDark Whether the second palette is for dark mode.
  * @param {boolean} isSet   Whether the page has a second palette.
  * @param {boolean} first   Whether the page has a first palette.
+ * @param {Object}  text    The sentences for a page or for a post.
  * @return {string} The text.
  */
-function secondHelp( pair, forDark, isSet, first ) {
+function secondHelp( pair, forDark, isSet, first, text ) {
 	if ( pair.lamplighter === 'active' ) {
 		if ( isSet ) {
-			return __(
-				'Lamplighter’s toggle switches between the two palettes on this page.',
-				'colorplate'
-			);
+			return text.pairToggle;
 		}
 		if ( first ) {
-			return __(
-				'Without one, Lamplighter’s toggle is hidden on this page.',
-				'colorplate'
-			);
+			return text.toggleHidden;
 		}
-		return forDark
-			? __(
-					'Without one, this page follows the site’s dark mode.',
-					'colorplate'
-				)
-			: __(
-					'Without one, this page follows the site’s light mode.',
-					'colorplate'
-				);
+		return forDark ? text.followsDark : text.followsLight;
 	}
 	// A condition of the site's own, set by a developer.
 	if ( pair.own ) {
@@ -367,6 +465,7 @@ function secondHelp( pair, forDark, isSet, first ) {
  * @param {((start: Object) => void)|null} props.onEdit   Opens the dialog at a starting point (null: not offered).
  * @param {Object}                         props.pair     How a second palette is shown on this site, from PHP.
  * @param {boolean}                        props.focus    Whether to move focus to the picker when it appears.
+ * @param {Object}                         props.text     The sentences for a page or for a post.
  */
 function SecondPalette( {
 	palettes,
@@ -377,6 +476,7 @@ function SecondPalette( {
 	onEdit,
 	pair,
 	focus,
+	text,
 } ) {
 	const wrapper = useRef();
 	useEffect( () => {
@@ -419,7 +519,13 @@ function SecondPalette( {
 				named={ named }
 			/>
 			<p className="colorplate-help components-base-control__help">
-				{ secondHelp( pair, ! first.dark, !! second, !! first.id ) }
+				{ secondHelp(
+					pair,
+					! first.dark,
+					!! second,
+					!! first.id,
+					text
+				) }
 			</p>
 			{ second?.kind === 'lamplighter' && <LamplighterNote /> }
 		</VStack>
@@ -463,6 +569,7 @@ export default function Panel() {
 	// a button.
 	const [ addSecond, setAddSecond ] = useState( false );
 
+	const text = sentences( postType === 'post' );
 	const supported = postTypes.includes( postType ) && !! saved;
 	// A palette that is gone (another theme's, deleted, or removed in a theme
 	// update) shows as Default. The stored choice stays until another one is
@@ -531,26 +638,9 @@ export default function Panel() {
 			pick( palette.id );
 			dark = second ? palette.dark : null;
 		}
-		const messages = {
-			/* translators: %s: The name of a palette, such as Dusk. */
-			one: __(
-				'%s is now this page’s palette. Save the page to keep it.',
-				'colorplate'
-			),
-			/* translators: %s: The name of a palette, such as Dusk. */
-			dark: __(
-				'%s is now this page’s dark mode palette. Save the page to keep it.',
-				'colorplate'
-			),
-			/* translators: %s: The name of a palette, such as Dusk. */
-			light: __(
-				'%s is now this page’s light mode palette. Save the page to keep it.',
-				'colorplate'
-			),
-		};
-		let message = messages.one;
+		let message = text.nowOne;
 		if ( dark !== null ) {
-			message = dark ? messages.dark : messages.light;
+			message = dark ? text.nowDark : text.nowLight;
 		}
 		createSuccessNotice( sprintf( message, palette.title ), {
 			type: 'snackbar',
@@ -597,25 +687,11 @@ export default function Panel() {
 			};
 	let firstHelp;
 	if ( ! chosen.id && second ) {
-		firstHelp = chosen.dark
-			? __(
-					'In dark mode, this page has the site’s colors.',
-					'colorplate'
-				)
-			: __(
-					'In light mode, this page has the site’s colors.',
-					'colorplate'
-				);
+		firstHelp = chosen.dark ? text.siteInDark : text.siteInLight;
 	} else if ( ! chosen.id ) {
-		firstHelp = __(
-			'Choose a palette to give this page its own colors.',
-			'colorplate'
-		);
+		firstHelp = text.choose;
 	} else if ( ! second ) {
-		firstHelp = __(
-			'Used on this page’s own view. The rest of the site keeps its colors.',
-			'colorplate'
-		);
+		firstHelp = text.ownView;
 	}
 	// The second picker starts as a link, so a page with no palettes has one
 	// picker. It is open once asked for or set, and, with Lamplighter
@@ -670,6 +746,7 @@ export default function Panel() {
 						onEdit={ canEdit ? openSecond : null }
 						pair={ pair }
 						focus={ addSecond }
+						text={ text }
 					/>
 				) }
 				{ ! showSecondPicker && (
