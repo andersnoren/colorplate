@@ -114,7 +114,8 @@ export default function Library( {
 	// Whether the palette being edited is the new one the panel asked for,
 	// which becomes the page's palette when it is saved.
 	const [ forPage, setForPage ] = useState( start.copy !== undefined );
-	const [ usage, setUsage ] = useState( {} );
+	// How many pages use each palette: null until it has been counted.
+	const [ usage, setUsage ] = useState( null );
 	const [ busy, setBusy ] = useState( false );
 	const [ error, setError ] = useState( '' );
 	// A question to answer before something is thrown away or deleted.
@@ -245,7 +246,7 @@ export default function Library( {
 				open( null );
 			}
 		);
-	const used = draft?.id ? ( usage[ draft.id ] ?? 0 ) : 0;
+	const used = draft?.id ? ( usage?.[ draft.id ] ?? 0 ) : 0;
 	const askToDelete = () =>
 		setAsking( {
 			message: used
@@ -283,16 +284,22 @@ export default function Library( {
 		}
 	}, [ shown ] );
 
-	const usedText =
-		draft?.id &&
-		sprintf(
-			/* translators: %d: The number of pages and posts that use the palette. */
-			_n( 'Used on %d page.', 'Used on %d pages.', used, 'colorplate' ),
-			used
-		) +
-			( used
-				? ' ' + __( 'Saving changes them at once.', 'colorplate' )
-				: '' );
+	// Under the name: how many pages a saved palette is on, once counted.
+	let usedText;
+	if ( draft?.id && usage ) {
+		usedText = used
+			? sprintf(
+					/* translators: %d: The number of pages and posts that use the palette. Saving the palette changes how they look right away. */
+					_n(
+						'Used on %d page. Saving changes it at once.',
+						'Used on %d pages. Saving changes them at once.',
+						used,
+						'colorplate'
+					),
+					used
+				)
+			: __( 'Not used on any page yet.', 'colorplate' );
+	}
 
 	return (
 		<Modal
@@ -450,7 +457,7 @@ export default function Library( {
 										/* translators: Menu item that deletes a palette. */
 										title: __( 'Delete', 'colorplate' ),
 										onClick: askToDelete,
-										isDisabled: busy,
+										isDisabled: busy || ! usage,
 									},
 								] }
 							/>
@@ -463,7 +470,7 @@ export default function Library( {
 						}
 						value={ draft.name }
 						maxLength={ 80 }
-						help={ usedText || undefined }
+						help={ usedText }
 						onChange={ ( name ) => setDraft( { ...draft, name } ) }
 						__next40pxDefaultSize
 						__nextHasNoMarginBottom
