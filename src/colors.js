@@ -25,8 +25,21 @@ import { arrowLeft, arrowRight, moreVertical } from '@wordpress/icons';
 
 import { contrastOn } from './color';
 
-// Under its row: the rows are in a dialog, with no room beside them.
-const POPOVER = { placement: 'bottom-start', shift: true };
+// The dialog the rows are in is 384px wide with 32px around its content, and
+// the picker needs some 300px.
+const BESIDE = { placement: 'right-start', offset: 40, shift: true };
+const UNDER = { placement: 'bottom-start', shift: true };
+
+/**
+ * Where a row's color picker opens: beside the dialog, level with the row,
+ * so the other colors and Save stay in view. On a screen with no room beside
+ * the dialog, under the row.
+ *
+ * @return {Object} Props for the popover.
+ */
+function pickerPlace() {
+	return window.innerWidth >= 1000 ? BESIDE : UNDER;
+}
 
 /**
  * One color as a row, as under Styles → Colors → Elements: the site's color
@@ -42,7 +55,7 @@ const POPOVER = { placement: 'bottom-start', shift: true };
 function ColorRow( { name, color, was, onChange } ) {
 	return (
 		<Dropdown
-			popoverProps={ POPOVER }
+			popoverProps={ pickerPlace() }
 			className="colorplate-color"
 			renderToggle={ ( { isOpen, onToggle } ) => (
 				<Item
