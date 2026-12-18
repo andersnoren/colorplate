@@ -100,7 +100,7 @@ Each page keeps a choice for each theme, and your palettes are kept for each the
 
 Yes. The colors are part of the page, so every visitor gets the same cached page.
 
-When you change or delete a palette, Colorplate calls the cache-clearing function of each of these caching plugins and hosts that is active: WP Super Cache, W3 Total Cache, WP Rocket, LiteSpeed Cache, WP Fastest Cache, WP-Optimize, Autoptimize, Cache Enabler, Breeze, Hummingbird, SpeedyCache, Jetpack Boost, Nginx Helper, SiteGround, WP Engine, Kinsta, GoDaddy, Bluehost, Pantheon and WordPress.com. It has been tested with WP Super Cache. If a page still shows its old colors, or with other caches, clear the cache yourself after changing a palette. Hosts can hook into the `colorplate_clear_caches` action to clear theirs.
+When you change or delete a palette, Colorplate calls the cache-clearing function of each of these caching plugins and hosts that is active: WP Super Cache, W3 Total Cache, WP Rocket, LiteSpeed Cache, WP Fastest Cache, WP-Optimize, Autoptimize, Cache Enabler, Breeze, Hummingbird, SpeedyCache, Jetpack Boost, Nginx Helper, SiteGround, WP Engine, Kinsta, GoDaddy, Bluehost, Pantheon and WordPress.com. It has been tested with WP Super Cache. If you use another cache, or a page still shows its old colors, clear the cache yourself after changing a palette. Hosts can hook into the `colorplate_clear_caches` action to clear theirs.
 
 = Does it work in the Site Editor? =
 
