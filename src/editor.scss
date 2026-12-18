@@ -42,8 +42,12 @@
 	}
 }
 
+// Help text as core's own under a control (12px, gray). The stack sets the
+// gap above it, where core's has a top margin.
 .colorplate-help {
 	margin: 0;
+	font-size: 12px;
+	color: #707070;
 }
 
 // A picker with its label, help text and button: the stack sets the gaps, so
