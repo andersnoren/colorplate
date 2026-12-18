@@ -220,7 +220,7 @@ function secondHelp( pair, forDark, isSet, first ) {
 	if ( pair.lamplighter === 'active' ) {
 		if ( isSet ) {
 			return __(
-				'Lamplighter’s toggle switches between the two palettes on this page. The rest of the site keeps its colors.',
+				'Lamplighter’s toggle switches between the two palettes on this page.',
 				'colorplate'
 			);
 		}
@@ -238,14 +238,8 @@ function secondHelp( pair, forDark, isSet, first ) {
 	if ( pair.own ) {
 		if ( isSet ) {
 			return forDark
-				? __(
-						'Shown when the site is in dark mode. The rest of the site keeps its colors.',
-						'colorplate'
-					)
-				: __(
-						'Shown when the site is in light mode. The rest of the site keeps its colors.',
-						'colorplate'
-					);
+				? __( 'Shown when the site is in dark mode.', 'colorplate' )
+				: __( 'Shown when the site is in light mode.', 'colorplate' );
 		}
 		return forDark
 			? __(
@@ -259,24 +253,12 @@ function secondHelp( pair, forDark, isSet, first ) {
 	}
 	if ( isSet ) {
 		return forDark
-			? __(
-					'Shown to visitors whose device is set to dark mode. The rest of the site keeps its colors.',
-					'colorplate'
-				)
-			: __(
-					'Shown to visitors whose device is set to light mode. The rest of the site keeps its colors.',
-					'colorplate'
-				);
+			? __( 'Shown on devices set to dark mode.', 'colorplate' )
+			: __( 'Shown on devices set to light mode.', 'colorplate' );
 	}
 	return forDark
-		? __(
-				'Choose a palette for visitors whose device is set to dark mode.',
-				'colorplate'
-			)
-		: __(
-				'Choose a palette for visitors whose device is set to light mode.',
-				'colorplate'
-			);
+		? __( 'Choose a palette for devices set to dark mode.', 'colorplate' )
+		: __( 'Choose a palette for devices set to light mode.', 'colorplate' );
 }
 
 /**
@@ -331,19 +313,6 @@ function SecondPalette( { palettes, first, second, onChange, pair, focus } ) {
 			<p className="colorplate-help components-base-control__help">
 				{ secondHelp( pair, ! first.dark, !! second, !! first.id ) }
 			</p>
-			{ second && pair.lamplighter !== 'active' && pair.link && (
-				<p className="colorplate-help components-base-control__help">
-					{ __(
-						'Lamplighter adds a toggle that lets visitors switch between the two.',
-						'colorplate'
-					) }{ ' ' }
-					<ExternalLink href={ pair.link }>
-						{ pair.lamplighter === 'installed'
-							? __( 'Activate Lamplighter', 'colorplate' )
-							: __( 'Install Lamplighter', 'colorplate' ) }
-					</ExternalLink>
-				</p>
-			) }
 		</VStack>
 	);
 }
@@ -601,6 +570,19 @@ export default function Panel() {
 							}
 						/>
 					</ToggleGroupControl>
+				) }
+				{ second && pair.lamplighter !== 'active' && pair.link && (
+					<p className="colorplate-help components-base-control__help">
+						{ __(
+							'Lamplighter adds a toggle that lets visitors switch between the two.',
+							'colorplate'
+						) }{ ' ' }
+						<ExternalLink href={ pair.link }>
+							{ pair.lamplighter === 'installed'
+								? __( 'Activate Lamplighter', 'colorplate' )
+								: __( 'Install Lamplighter', 'colorplate' ) }
+						</ExternalLink>
+					</p>
 				) }
 			</VStack>
 			{ dialog && (
