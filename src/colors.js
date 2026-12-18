@@ -87,7 +87,8 @@ function ColorRow( { name, color, was, onChange } ) {
 						<FlexItem isBlock className="colorplate-item__title">
 							{ name }
 						</FlexItem>
-						<span className="colorplate-color__value">
+						{ /* A color value reads left to right in every language. */ }
+						<span className="colorplate-color__value" dir="ltr">
 							{ color }
 						</span>
 					</HStack>
