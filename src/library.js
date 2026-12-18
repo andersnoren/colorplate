@@ -437,10 +437,15 @@ export default function Library( {
 									</MenuGroup>
 									{ groupPalettes(
 										// Not Lamplighter's own palette,
-										// which is edited there.
+										// which is edited there, and not
+										// a theme palette with the colors
+										// the site has now: the first
+										// item starts from those.
 										palettes.filter(
 											( palette ) =>
-												palette.kind !== 'lamplighter'
+												palette.kind !==
+													'lamplighter' &&
+												! palette.same
 										)
 									).map( ( group ) => (
 										<MenuGroup
