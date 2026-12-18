@@ -2,27 +2,38 @@
  * The palette dialog: the site's own palettes, made, named, edited,
  * duplicated and deleted. Opened from the Color palette panel, by users who
  * can edit the site's styles. It saves by itself, apart from the page.
+ *
+ * Two views, as core's own dialogs for a set of things (the Font Library):
+ * the list of palettes, and one palette with a way back.
  */
 import apiFetch from '@wordpress/api-fetch';
-import { __, _n, sprintf } from '@wordpress/i18n';
-import { useEffect, useMemo, useState } from '@wordpress/element';
+import { __, _n, isRTL, sprintf } from '@wordpress/i18n';
+import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
 /* eslint-disable @wordpress/no-unsafe-wp-apis */
 import {
 	Button,
 	DropdownMenu,
+	FlexItem,
+	Icon,
 	MenuGroup,
 	MenuItem,
 	Modal,
 	Notice,
 	TextControl,
 	__experimentalConfirmDialog as ConfirmDialog,
+	__experimentalHeading as Heading,
 	__experimentalHStack as HStack,
 	__experimentalItem as Item,
 	__experimentalItemGroup as ItemGroup,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 /* eslint-enable @wordpress/no-unsafe-wp-apis */
-import { plus } from '@wordpress/icons';
+import {
+	chevronLeft,
+	chevronRight,
+	moreVertical,
+	plus,
+} from '@wordpress/icons';
 
 import { ColorGroup, ContrastNotice, FixedNote } from './colors';
 import { Swatches } from './panel';
@@ -94,7 +105,7 @@ export default function Library( {
 		if ( start.copy !== undefined && find( start.copy ) ) {
 			return draftOf( find( start.copy ), true );
 		}
-		const palette = find( start.edit ) ?? custom[ 0 ];
+		const palette = find( start.edit );
 		return palette ? draftOf( palette, false ) : null;
 	};
 	// The palette being edited, as it was when it was opened, and as it is.
@@ -229,12 +240,9 @@ export default function Library( {
 				) }`,
 				method: 'DELETE',
 			},
-			( response ) => {
+			() => {
 				onSaved( draft.id );
-				const next = response.palettes.find(
-					( palette ) => palette.kind === 'custom'
-				);
-				open( next ? draftOf( next, false ) : null );
+				open( null );
 			}
 		);
 	const used = draft?.id ? ( usage[ draft.id ] ?? 0 ) : 0;
@@ -262,6 +270,30 @@ export default function Library( {
 			then: remove,
 		} );
 
+	// Moving between the two views takes the focused button away, so focus
+	// goes to the start of the new view. Not when the dialog opens: the
+	// dialog places focus itself then.
+	const view = useRef();
+	const shown = draft ? opened?.id || 'new' : 'list';
+	const before = useRef( shown );
+	useEffect( () => {
+		if ( before.current !== shown ) {
+			before.current = shown;
+			view.current?.querySelector( 'button, input' )?.focus();
+		}
+	}, [ shown ] );
+
+	const usedText =
+		draft?.id &&
+		sprintf(
+			/* translators: %d: The number of pages and posts that use the palette. */
+			_n( 'Used on %d page.', 'Used on %d pages.', used, 'colorplate' ),
+			used
+		) +
+			( used
+				? ' ' + __( 'Saving changes them at once.', 'colorplate' )
+				: '' );
+
 	return (
 		<Modal
 			title={
@@ -269,11 +301,19 @@ export default function Library( {
 				__( 'Your palettes', 'colorplate' )
 			}
 			onRequestClose={ close }
-			size="large"
+			size="small"
 			className="colorplate-library"
 		>
-			<div className="colorplate-library__columns">
-				<VStack spacing={ 3 } className="colorplate-library__list">
+			{ ! draft && (
+				<VStack spacing={ 4 } ref={ view }>
+					{ ! custom.length && (
+						<p>
+							{ __(
+								'Palettes you make here can be chosen for any page or post, next to the theme’s own.',
+								'colorplate'
+							) }
+						</p>
+					) }
 					{ !! custom.length && (
 						<ItemGroup
 							isBordered
@@ -284,220 +324,202 @@ export default function Library( {
 								<Item
 									key={ palette.id }
 									className="colorplate-item"
-									aria-current={
-										palette.id === draft?.id
-											? 'true'
-											: undefined
-									}
 									onClick={ () =>
-										palette.id !== draft?.id &&
-										leaveFor( draftOf( palette, false ) )
+										open( draftOf( palette, false ) )
 									}
 								>
 									<HStack justify="flex-start">
 										<Swatches palette={ palette } />
-										<span className="colorplate-item__title">
+										<FlexItem
+											isBlock
+											className="colorplate-item__title"
+										>
 											{ palette.title }
-										</span>
+										</FlexItem>
+										<Icon
+											icon={
+												isRTL()
+													? chevronLeft
+													: chevronRight
+											}
+										/>
 									</HStack>
 								</Item>
 							) ) }
 						</ItemGroup>
 					) }
-					<DropdownMenu
-						icon={ plus }
-						text={ __( 'New palette', 'colorplate' ) }
-						label={ __( 'New palette', 'colorplate' ) }
-						toggleProps={ {
-							variant: 'secondary',
-							className: 'colorplate-library__new',
-							__next40pxDefaultSize: true,
-						} }
-					>
-						{ ( { onClose: closeMenu } ) => (
-							<>
-								<MenuGroup>
-									<MenuItem
-										onClick={ () => {
-											leaveFor(
-												draftOf( find( '' ), true )
-											);
-											closeMenu();
-										} }
-									>
-										{ __(
-											'From the site’s colors',
-											'colorplate'
-										) }
-									</MenuItem>
-								</MenuGroup>
-								<MenuGroup
-									label={
-										/* translators: Heading in a menu, over the palettes a new one can be copied from. */
-										__( 'As a copy of', 'colorplate' )
-									}
-								>
-									{ [ ...themes, ...custom ].map(
-										( palette ) => (
-											<MenuItem
-												key={ palette.id }
-												onClick={ () => {
-													leaveFor(
-														draftOf( palette, true )
-													);
-													closeMenu();
-												} }
-											>
-												{ palette.title }
-											</MenuItem>
-										)
-									) }
-								</MenuGroup>
-							</>
-						) }
-					</DropdownMenu>
-				</VStack>
-				<VStack spacing={ 4 } className="colorplate-library__editor">
-					{ ! draft && (
-						<p>
-							{ __(
-								'Palettes you make here can be chosen for any page or post, next to the theme’s own.',
-								'colorplate'
-							) }
-						</p>
-					) }
-					{ draft && (
-						<>
-							<TextControl
-								label={
-									/* translators: Label of the field for a palette's name. */
-									__( 'Name', 'colorplate' )
-								}
-								value={ draft.name }
-								maxLength={ 80 }
-								onChange={ ( name ) =>
-									setDraft( { ...draft, name } )
-								}
-								__next40pxDefaultSize
-								__nextHasNoMarginBottom
-							/>
-							<ColorGroup
-								colors={ slots.map( ( color ) => ( {
-									name: color.name,
-									slug: color.slug,
-									color:
-										draft.colors[ color.slug ] ??
-										color.color,
-									was: color.color,
-								} ) ) }
-								onChange={ ( slug, color ) =>
-									setDraft( {
-										...draft,
-										colors: {
-											...draft.colors,
-											[ slug ]: color,
-										},
-									} )
-								}
-								changed={ slots.some(
-									( color ) =>
-										! same(
-											draft.colors[ color.slug ],
-											opened.colors[ color.slug ]
-										)
-								) }
-								onReset={ () =>
-									setDraft( {
-										...draft,
-										colors: { ...opened.colors },
-									} )
-								}
-							/>
-							<ContrastNotice
-								values={ draft.colors }
-								roles={ draft.roles }
-								slots={ slots }
-							/>
-							<FixedNote fixed={ draft.from ? [] : fixed } />
-							{ error && (
-								<Notice status="error" isDismissible={ false }>
-									{ error }
-								</Notice>
-							) }
-							<HStack
-								className="colorplate-library__footer"
-								alignment="top"
-							>
-								<p className="colorplate-library__usage">
-									{ !! draft.id &&
-										sprintf(
-											/* translators: %d: The number of pages and posts that use the palette. */
-											_n(
-												'Used on %d page.',
-												'Used on %d pages.',
-												used,
+					<HStack justify="flex-start">
+						<DropdownMenu
+							icon={ plus }
+							text={ __( 'New palette', 'colorplate' ) }
+							label={ __( 'New palette', 'colorplate' ) }
+							toggleProps={ {
+								variant: 'secondary',
+								__next40pxDefaultSize: true,
+							} }
+						>
+							{ ( { onClose: closeMenu } ) => (
+								<>
+									<MenuGroup>
+										<MenuItem
+											onClick={ () => {
+												open(
+													draftOf( find( '' ), true )
+												);
+												closeMenu();
+											} }
+										>
+											{ __(
+												'From the site’s colors',
 												'colorplate'
-											),
-											used
-										) }{ ' ' }
-									{ !! draft.id &&
-										!! used &&
-										__(
-											'Saving changes them at once.',
-											'colorplate'
-										) }
-								</p>
-								<HStack expanded={ false } spacing={ 2 }>
-									{ !! draft.id && (
-										<>
-											<Button
-												variant="tertiary"
-												isDestructive
-												disabled={ busy }
-												onClick={ askToDelete }
-												__next40pxDefaultSize
-											>
-												{ __( 'Delete', 'colorplate' ) }
-											</Button>
-											<Button
-												variant="tertiary"
-												disabled={ busy }
-												onClick={ () =>
-													leaveFor(
-														draftOf(
-															find( draft.id ),
-															true
-														)
-													)
-												}
-												__next40pxDefaultSize
-											>
-												{
-													/* translators: Button that makes a copy of a palette, to edit. */
-													__(
-														'Duplicate',
-														'colorplate'
-													)
-												}
-											</Button>
-										</>
-									) }
-									<Button
-										variant="primary"
-										isBusy={ busy }
-										disabled={ busy || ! changed }
-										accessibleWhenDisabled
-										onClick={ save }
-										__next40pxDefaultSize
+											) }
+										</MenuItem>
+									</MenuGroup>
+									<MenuGroup
+										label={
+											/* translators: Heading in a menu, over the palettes a new one can be copied from. */
+											__( 'As a copy of', 'colorplate' )
+										}
 									>
-										{ __( 'Save', 'colorplate' ) }
-									</Button>
-								</HStack>
-							</HStack>
-						</>
-					) }
+										{ [ ...themes, ...custom ].map(
+											( palette ) => (
+												<MenuItem
+													key={ palette.id }
+													onClick={ () => {
+														open(
+															draftOf(
+																palette,
+																true
+															)
+														);
+														closeMenu();
+													} }
+												>
+													{ palette.title }
+												</MenuItem>
+											)
+										) }
+									</MenuGroup>
+								</>
+							) }
+						</DropdownMenu>
+					</HStack>
 				</VStack>
-			</div>
+			) }
+			{ draft && (
+				<VStack spacing={ 4 } ref={ view }>
+					<HStack spacing={ 2 }>
+						<Button
+							icon={ isRTL() ? chevronRight : chevronLeft }
+							size="small"
+							label={
+								/* translators: Button that goes back to the list of palettes. */
+								__( 'Back to your palettes', 'colorplate' )
+							}
+							onClick={ () => leaveFor( null ) }
+						/>
+						<FlexItem isBlock>
+							<Heading level={ 2 } size={ 13 }>
+								{ draft.id
+									? opened.name
+									: __( 'New palette', 'colorplate' ) }
+							</Heading>
+						</FlexItem>
+						{ !! draft.id && (
+							<DropdownMenu
+								icon={ moreVertical }
+								label={
+									/* translators: The name of the menu with what can be done with a palette. */
+									__( 'Palette options', 'colorplate' )
+								}
+								toggleProps={ { size: 'small' } }
+								controls={ [
+									{
+										/* translators: Menu item that makes a copy of a palette, to edit. */
+										title: __( 'Duplicate', 'colorplate' ),
+										onClick: () =>
+											leaveFor(
+												draftOf(
+													find( draft.id ),
+													true
+												)
+											),
+										isDisabled: busy,
+									},
+									{
+										/* translators: Menu item that deletes a palette. */
+										title: __( 'Delete', 'colorplate' ),
+										onClick: askToDelete,
+										isDisabled: busy,
+									},
+								] }
+							/>
+						) }
+					</HStack>
+					<TextControl
+						label={
+							/* translators: Label of the field for a palette's name. */
+							__( 'Name', 'colorplate' )
+						}
+						value={ draft.name }
+						maxLength={ 80 }
+						help={ usedText || undefined }
+						onChange={ ( name ) => setDraft( { ...draft, name } ) }
+						__next40pxDefaultSize
+						__nextHasNoMarginBottom
+					/>
+					<ColorGroup
+						colors={ slots.map( ( color ) => ( {
+							name: color.name,
+							slug: color.slug,
+							color: draft.colors[ color.slug ] ?? color.color,
+							was: color.color,
+						} ) ) }
+						onChange={ ( slug, color ) =>
+							setDraft( {
+								...draft,
+								colors: { ...draft.colors, [ slug ]: color },
+							} )
+						}
+						changed={ slots.some(
+							( color ) =>
+								! same(
+									draft.colors[ color.slug ],
+									opened.colors[ color.slug ]
+								)
+						) }
+						onReset={ () =>
+							setDraft( {
+								...draft,
+								colors: { ...opened.colors },
+							} )
+						}
+					/>
+					<ContrastNotice
+						values={ draft.colors }
+						roles={ draft.roles }
+						slots={ slots }
+					/>
+					<FixedNote fixed={ draft.from ? [] : fixed } />
+					{ error && (
+						<Notice status="error" isDismissible={ false }>
+							{ error }
+						</Notice>
+					) }
+					<HStack justify="flex-end">
+						<Button
+							variant="primary"
+							isBusy={ busy }
+							disabled={ busy || ! changed }
+							accessibleWhenDisabled
+							onClick={ save }
+							__next40pxDefaultSize
+						>
+							{ __( 'Save', 'colorplate' ) }
+						</Button>
+					</HStack>
+				</VStack>
+			) }
 			{ asking && (
 				<ConfirmDialog
 					isOpen

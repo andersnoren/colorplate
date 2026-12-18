@@ -50,38 +50,6 @@
 	margin-top: 12px;
 }
 
-// The palette dialog: the list of palettes beside the one being edited,
-// stacked on narrow screens.
-.colorplate-library__columns {
-	display: grid;
-	grid-template-columns: 240px minmax(0, 1fr);
-	gap: 32px;
-	align-items: start;
-
-	@media (max-width: 781px) {
-		grid-template-columns: minmax(0, 1fr);
-	}
-}
-
-.colorplate-library__list .colorplate-item[aria-current="true"] {
-	background: #f0f0f0;
-}
-
-.colorplate-library__new {
-	justify-content: center;
-	width: 100%;
-}
-
-.colorplate-library__footer {
-	margin-top: 8px;
-}
-
-.colorplate-library__usage {
-	margin: 0;
-	padding-top: 10px;
-	color: #757575;
-}
-
 .colorplate-group {
 	min-width: 0;
 }
