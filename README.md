@@ -53,7 +53,7 @@ The palette dialog opens from New palette, Edit palette or Edit a copy in the pi
 
 - **New palette** starts from your site’s current colors, or as a copy of any palette you already have, the theme’s or your own. A copy of a theme palette keeps that palette’s own styles, such as gradient buttons, and changes its colors.
 - **Colors** lists every color in your site’s palette, in the same order as under Styles › Colors, including colors you’ve added there. Each shows the color it replaces and opens a color picker, and the page in the editor shows each change as you make it. **Reset colors**, in the menu beside Colors, puts them back.
-- A warning lists what would be hard to read, going by what your theme’s styles use: text and links on the background, headings, and button text on the button background.
+- A contrast warning lists what would be hard to read, going by what your theme’s styles use: text and links on the background, headings, and button text on the button background.
 - A palette made from your site’s colors changes palette colors only. Colors set to fixed values under Styles stay the same, and the dialog lists them so you can change them to palette colors.
 - **Duplicate** and **Delete** are in the palette’s options menu. Deleting asks first, with the number of pages that use the palette; they go back to the site’s colors.
 - Beside Save, the dialog says how many pages use the palette, since saving applies the change to all of them at once. The dialog saves by itself, apart from the page.
