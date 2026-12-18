@@ -318,12 +318,15 @@ export default function Library( {
 		</MenuItem>
 	);
 
-	// The dialog is titled for its view: the list, or the palette in it.
+	// The dialog is titled for its view: the list, or the palette in it, by
+	// the name in its field as it is typed.
 	let title =
 		/* translators: Title of the dialog with the palettes made on this site, and the heading over them in the list of palettes. */
 		__( 'Your palettes', 'colorplate' );
 	if ( draft ) {
-		title = draft.id ? opened.name : __( 'New palette', 'colorplate' );
+		title =
+			draft.name.trim() ||
+			( draft.id ? opened.name : __( 'New palette', 'colorplate' ) );
 	}
 
 	return (
