@@ -274,3 +274,9 @@
 		background-color: transparent;
 	}
 }
+
+// The help under a pair sits as close to the lower picker as any help text
+// does to its control (8 px), not a whole step of the panel's stack (16 px).
+.colorplate-panel .colorplate-pair-help {
+	margin-top: -8px;
+}

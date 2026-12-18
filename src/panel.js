@@ -493,6 +493,7 @@ function secondHelp( pair, forDark, isSet, first, text ) {
  * @param {Object}                         props.pair     How a second palette is shown on this site, from PHP.
  * @param {number}                         props.focus    Moves focus to the picker each time it goes up from 0.
  * @param {Object}                         props.text     The sentences for a page or for a post.
+ * @param {boolean}                        props.noHelp   Leaves the help out, when the panel shows it under the pair.
  */
 function SecondPalette( {
 	palettes,
@@ -504,6 +505,7 @@ function SecondPalette( {
 	pair,
 	focus,
 	text,
+	noHelp,
 } ) {
 	const wrapper = useRef();
 	useEffect( () => {
@@ -545,15 +547,17 @@ function SecondPalette( {
 				label={ label }
 				named={ named }
 			/>
-			<p className="colorplate-help components-base-control__help">
-				{ secondHelp(
-					pair,
-					! first.dark,
-					!! second,
-					!! first.id,
-					text
-				) }
-			</p>
+			{ ! noHelp && (
+				<p className="colorplate-help components-base-control__help">
+					{ secondHelp(
+						pair,
+						! first.dark,
+						!! second,
+						!! first.id,
+						text
+					) }
+				</p>
+			) }
 			{ second?.kind === 'lamplighter' && <LamplighterNote /> }
 		</VStack>
 	);
@@ -779,6 +783,9 @@ export default function Panel() {
 			{ chosen.kind === 'lamplighter' && <LamplighterNote /> }
 		</VStack>
 	);
+	// With Lamplighter, the help for a pair is about both palettes, so it goes
+	// under the two, wherever the second one is.
+	const pairHelp = !! second && pair.lamplighter === 'active';
 	const secondBlock = showSecondPicker && (
 		<SecondPalette
 			key="second"
@@ -791,6 +798,7 @@ export default function Panel() {
 			pair={ pair }
 			focus={ ( addSecond ? 1 : 0 ) + focusSecond }
 			text={ text }
+			noHelp={ pairHelp }
 		/>
 	);
 	// In a pair the light mode palette is above the dark one, whichever is
@@ -805,6 +813,11 @@ export default function Panel() {
 			<VStack spacing={ 4 }>
 				{ lightFirst ? firstBlock : secondBlock }
 				{ lightFirst ? secondBlock : firstBlock }
+				{ pairHelp && (
+					<p className="colorplate-help components-base-control__help colorplate-pair-help">
+						{ text.pairToggle }
+					</p>
+				) }
 				{ ! showSecondPicker && (
 					<HStack justify="flex-start">
 						<Button
