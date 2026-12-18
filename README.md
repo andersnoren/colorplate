@@ -23,8 +23,6 @@ A color plate was a page printed in color and bound into a book of black and whi
 - **A palette for dark mode, too.** Give a page a second palette, and visitors whose device is set to dark mode see that one instead (or light mode, when the page’s palette is dark).
 - **Light and fast.** No script on the front end. On Twenty Twenty-Five, a page with a palette gets under 100 bytes more (a theme-color tag and one line of CSS) and takes about 1.5 ms and two small database queries more to build on the server. Pages without a palette cost nothing.
 - **Works with page caches.** The colors are part of the page, so a cached page shows them. When you change a palette, Colorplate asks common caching plugins and hosts to clear their caches.
-- **Saved with the page.** Previews show the palette before you publish, revisions keep it, and undo works.
-- **Form controls and scrollbars follow.** The browser is told when a palette is dark, so its own controls match, and the browser’s theme color follows the page.
 
 It works with block themes. Colorplate offers the theme’s color variations (under Styles › Colors in the Site Editor) and the colors of its full style variations. Once you’ve changed your site’s colors under Styles, the colors the theme came with are offered too, as Theme default. Child themes work too, and so do variations you save with the Create Block Theme plugin. Classic themes don’t have palettes in this form: Colorplate does nothing while one is active, and says so on the Plugins screen.
 
@@ -151,6 +149,16 @@ Deactivating keeps everything. Deleting the plugin removes the post meta, the op
 - **The Site Editor on WordPress 6.6 to 6.9** doesn’t preview a page’s palette. The post editor and the site itself show it.
 - **The editor’s preview on WordPress 7.2** puts the palette’s styles after the site’s, so a color the site has set under Styles on something the theme itself doesn’t color still shows in the editor, though not on the site.
 - **Object caches that keep what WordPress asks them not to keep** (the `theme_json` group): Colorplate deletes the cached stylesheets before and after a palette page, but a request that reads between the two would get the palette’s stylesheet. Caches that follow WordPress have no such window.
+
+## FAQ
+
+### Is the palette saved with the page?
+
+Yes. It’s part of the page’s edits, so previews show the palette before you publish, revisions keep it, and undo works.
+
+### Do form controls and scrollbars follow the palette?
+
+Yes. The browser is told when a palette is dark, so its own form controls and scrollbars match, and the browser’s theme color follows the page.
 
 ## Requirements
 

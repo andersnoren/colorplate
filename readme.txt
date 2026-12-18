@@ -28,8 +28,6 @@ A color plate was a page printed in color and bound into a book of black and whi
 * **A palette for dark mode, too.** Give a page a second palette, and visitors whose device is set to dark mode see that one instead (or light mode, when the page’s palette is dark).
 * **Light and fast.** No script on the front end. On Twenty Twenty-Five, a page with a palette gets under 100 bytes more (a theme-color tag and one line of CSS) and takes about 1.5 ms and two small database queries more to build on the server. Pages without a palette cost nothing.
 * **Works with page caches.** The colors are part of the page, so a cached page shows them. When you change a palette, Colorplate asks common caching plugins and hosts to clear their caches.
-* **Saved with the page.** Previews show the palette before you publish, revisions keep it, and undo works.
-* **Form controls and scrollbars follow.** The browser is told when a palette is dark, so its own controls match, and the browser’s theme color follows the page.
 
 = Your palettes =
 
@@ -69,6 +67,14 @@ Classic themes don’t have palettes in this form. Colorplate does nothing while
 Pages, posts and any other post type that has its own page on the site and uses the block editor. The palette applies to the page’s own view: in the blog, in archives and in search results, a post keeps the site’s colors.
 
 If your posts page is set under Settings › Reading, the palette of that page applies to the blog.
+
+= Is the palette saved with the page? =
+
+Yes. It’s part of the page’s edits, so previews show the palette before you publish, revisions keep it, and undo works.
+
+= Do form controls and scrollbars follow the palette? =
+
+Yes. The browser is told when a palette is dark, so its own form controls and scrollbars match, and the browser’s theme color follows the page.
 
 = Why don’t some colors change? =
 
