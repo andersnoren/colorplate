@@ -473,51 +473,59 @@ export default function Library( {
 			) }
 			{ draft && (
 				<VStack spacing={ 4 } ref={ view }>
-					<HStack>
-						<Button
-							className="colorplate-library__back"
-							icon={ isRTL() ? chevronRight : chevronLeft }
-							size="compact"
-							variant="tertiary"
-							aria-label={
-								/* translators: Accessible name of the button that goes back to the list of palettes. */
-								__( 'Back to your palettes', 'colorplate' )
-							}
-							onClick={ () => leaveFor( null ) }
-						>
-							{ __( 'Your palettes', 'colorplate' ) }
-						</Button>
-						{ !! draft.id && (
-							<DropdownMenu
-								icon={ moreVertical }
-								label={
-									/* translators: The name of the menu with what can be done with a palette. */
-									__( 'Palette options', 'colorplate' )
+					{ /* Back to the list, when there is a list to go back to:
+					     with no palettes saved yet it would show only the New
+					     palette button. */ }
+					{ ( !! custom.length || !! draft.id ) && (
+						<HStack>
+							<Button
+								className="colorplate-library__back"
+								icon={ isRTL() ? chevronRight : chevronLeft }
+								size="compact"
+								variant="tertiary"
+								aria-label={
+									/* translators: Accessible name of the button that goes back to the list of palettes. */
+									__( 'Back to your palettes', 'colorplate' )
 								}
-								toggleProps={ { size: 'compact' } }
-								controls={ [
-									{
-										/* translators: Menu item that makes a copy of a palette, to edit. */
-										title: __( 'Duplicate', 'colorplate' ),
-										onClick: () =>
-											leaveFor(
-												draftOf(
-													find( draft.id ),
-													true
-												)
+								onClick={ () => leaveFor( null ) }
+							>
+								{ __( 'Your palettes', 'colorplate' ) }
+							</Button>
+							{ !! draft.id && (
+								<DropdownMenu
+									icon={ moreVertical }
+									label={
+										/* translators: The name of the menu with what can be done with a palette. */
+										__( 'Palette options', 'colorplate' )
+									}
+									toggleProps={ { size: 'compact' } }
+									controls={ [
+										{
+											/* translators: Menu item that makes a copy of a palette, to edit. */
+											title: __(
+												'Duplicate',
+												'colorplate'
 											),
-										isDisabled: busy,
-									},
-									{
-										/* translators: Menu item and button that delete a palette. */
-										title: __( 'Delete', 'colorplate' ),
-										onClick: askToDelete,
-										isDisabled: busy || ! usage,
-									},
-								] }
-							/>
-						) }
-					</HStack>
+											onClick: () =>
+												leaveFor(
+													draftOf(
+														find( draft.id ),
+														true
+													)
+												),
+											isDisabled: busy,
+										},
+										{
+											/* translators: Menu item and button that delete a palette. */
+											title: __( 'Delete', 'colorplate' ),
+											onClick: askToDelete,
+											isDisabled: busy || ! usage,
+										},
+									] }
+								/>
+							) }
+						</HStack>
+					) }
 					<TextControl
 						label={
 							/* translators: Label of the field for a palette's name. */
