@@ -39,9 +39,9 @@ A colorplate is a page printed in color and bound in among a book’s black-and-
 
 Anyone who can edit a page can pick its palette. Making and changing palettes is for users who can edit the site’s styles, administrators by default, since one palette can be used on many pages.
 
-= With Lamplighter =
+= Works with Lamplighter =
 
-[Lamplighter](https://github.com/andersnoren/lamplighter), a free plugin by the maker of Colorplate, adds a toggle that lets visitors switch your site between light and dark. With both plugins active, a page with two palettes gets a toggle that switches between its own pair, and a page with one palette keeps it, with the toggle hidden there. Neither plugin needs the other.
+[Lamplighter](https://github.com/andersnoren/lamplighter), a free plugin by the maker of Colorplate, adds a toggle that lets visitors switch your site between light and dark mode. With both plugins active, the toggle follows each page’s own palettes. On a page with both a light mode and a dark mode palette, it switches between those two. On a page with only one palette, the toggle is hidden, since there’s nothing to switch to. Neither plugin needs the other.
 
 = Accessible =
 

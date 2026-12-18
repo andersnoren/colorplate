@@ -71,7 +71,7 @@ It’s done with CSS alone. On the server, WordPress builds all of the page’s 
 
 If the styles can’t be read reliably, for example because a theme or block prints broken CSS, the second palette isn’t printed at all, and the page shows its first palette in both modes.
 
-### With Lamplighter
+### Works with Lamplighter
 
 [Lamplighter](https://github.com/andersnoren/lamplighter), by the same author, adds a toggle that lets visitors switch a site between light and dark. With both active:
 
