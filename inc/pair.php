@@ -91,16 +91,77 @@ function colorplate_get_condition( $scheme ) {
 }
 
 /**
- * Splits CSS at a character, outside of brackets and quotes.
+ * Stops the reading of CSS that isn't as expected.
+ *
+ * The reader below is a small one, for the CSS WordPress prints. Whatever it
+ * can't follow (a bracket or quote left open, text outside of a rule, a
+ * declaration without a property) stops it here, and the second palette is
+ * then not printed at all: the page shows its first palette, which is better
+ * than a palette applied in part.
+ *
+ * @param string $what What was found.
+ * @throws UnexpectedValueException Always.
+ * @return never
+ */
+function colorplate_css_error( $what ) {
+	throw new UnexpectedValueException( esc_html( $what ) );
+}
+
+/**
+ * Removes comments from CSS, outside of quotes.
  *
  * @param string $css CSS.
+ * @return string
+ */
+function colorplate_strip_comments( $css ) {
+	if ( false === strpos( $css, '/*' ) ) {
+		return $css;
+	}
+	$out    = '';
+	$quote  = '';
+	$length = strlen( $css );
+	for ( $i = 0; $i < $length; $i++ ) {
+		$char = $css[ $i ];
+		if ( $quote ) {
+			if ( '\\' === $char && $i + 1 < $length ) {
+				$out .= $char . $css[ ++$i ];
+				continue;
+			}
+			if ( $char === $quote ) {
+				$quote = '';
+			}
+		} elseif ( '"' === $char || "'" === $char ) {
+			$quote = $char;
+		} elseif ( '/' === $char && '*' === ( $css[ $i + 1 ] ?? '' ) ) {
+			$end = strpos( $css, '*/', $i + 2 );
+			if ( false === $end ) {
+				colorplate_css_error( 'a comment left open' );
+			}
+			$i    = $end + 1;
+			$out .= ' ';
+			continue;
+		}
+		$out .= $char;
+	}
+	return $out;
+}
+
+/**
+ * Splits CSS at a character, outside of brackets and quotes.
+ *
+ * @param string $css CSS, without comments.
  * @param string $at  The character to split at: `}` for rules, `;` for
  *                    declarations, `,` for selectors.
  * @return string[] The pieces, without empty ones.
  */
 function colorplate_split_css( $css, $at ) {
 	$parts  = array();
-	$depth  = 0;
+	$open   = array();
+	$pairs  = array(
+		')' => '(',
+		'}' => '{',
+		']' => '[',
+	);
 	$quote  = '';
 	$start  = 0;
 	$length = strlen( $css );
@@ -114,22 +175,32 @@ function colorplate_split_css( $css, $at ) {
 			}
 		} elseif ( '"' === $char || "'" === $char ) {
 			$quote = $char;
-		} elseif ( '(' === $char || '{' === $char ) {
-			++$depth;
-		} elseif ( ')' === $char || '}' === $char ) {
-			--$depth;
+		} elseif ( '\\' === $char ) {
+			// An escaped character in a selector, such as `\:`.
+			++$i;
+		} elseif ( '(' === $char || '{' === $char || '[' === $char ) {
+			$open[] = $char;
+		} elseif ( isset( $pairs[ $char ] ) ) {
+			if ( array_pop( $open ) !== $pairs[ $char ] ) {
+				colorplate_css_error( 'a bracket closed that was not open' );
+			}
 			// A rule ends with its closing bracket.
-			if ( '}' === $at && 0 === $depth && '}' === $char ) {
+			if ( '}' === $at && ! $open && '}' === $char ) {
 				$parts[] = substr( $css, $start, $i - $start + 1 );
 				$start   = $i + 1;
 			}
-		} elseif ( $char === $at && 0 === $depth ) {
+		} elseif ( $char === $at && ! $open ) {
 			$parts[] = substr( $css, $start, $i - $start );
 			$start   = $i + 1;
 		}
 	}
+	if ( $quote || $open ) {
+		colorplate_css_error( 'a quote or bracket left open' );
+	}
 	if ( '}' !== $at ) {
 		$parts[] = substr( $css, $start );
+	} elseif ( '' !== trim( substr( $css, $start ) ) ) {
+		colorplate_css_error( 'text outside of a rule' );
 	}
 	return array_values( array_filter( array_map( 'trim', $parts ), 'strlen' ) );
 }
@@ -144,21 +215,18 @@ function colorplate_split_css( $css, $at ) {
 function colorplate_parse_css( $css ) {
 	$rules = array();
 	foreach ( colorplate_split_css( $css, '}' ) as $rule ) {
-		$open = strpos( $rule, '{' );
-		if ( false === $open ) {
-			continue;
-		}
-		$prelude = trim( substr( $rule, 0, $open ) );
-		// Statements before a rule (@import, @charset) aren't part of it.
-		$semicolon = strrpos( $prelude, ';' );
-		if ( false !== $semicolon ) {
-			$prelude = trim( substr( $prelude, $semicolon + 1 ) );
+		$open    = strpos( $rule, '{' );
+		$prelude = trim( substr( $rule, 0, (int) $open ) );
+		// A rule has a selector or an at-rule, and nothing else before it
+		// (WordPress prints no `@import` or `@charset` here).
+		if ( false === $open || '' === $prelude || false !== strpos( $prelude, ';' ) ) {
+			colorplate_css_error( 'a rule without a selector' );
 		}
 		$body    = trim( substr( $rule, $open + 1, -1 ) );
 		$rules[] = array(
 			'prelude' => $prelude,
 			'body'    => $body,
-			'flat'    => false === strpos( $body, '{' ) && '@' !== ( $prelude[0] ?? '' ),
+			'flat'    => false === strpos( $body, '{' ) && '@' !== $prelude[0],
 		);
 	}
 	return $rules;
@@ -173,10 +241,14 @@ function colorplate_parse_css( $css ) {
 function colorplate_parse_declarations( $body ) {
 	$out = array();
 	foreach ( colorplate_split_css( $body, ';' ) as $declaration ) {
-		$colon = strpos( $declaration, ':' );
-		if ( false !== $colon ) {
-			$out[ trim( substr( $declaration, 0, $colon ) ) ] = trim( substr( $declaration, $colon + 1 ) );
+		$colon    = strpos( $declaration, ':' );
+		$property = trim( substr( $declaration, 0, (int) $colon ) );
+		$value    = false === $colon ? '' : trim( substr( $declaration, $colon + 1 ) );
+		// A custom property may be empty; anything else has a value.
+		if ( ! preg_match( '/^(?:--[^\s:]+|-?[a-zA-Z][-a-zA-Z0-9]*)$/', $property ) || ( '' === $value && 0 !== strpos( $property, '--' ) ) ) {
+			colorplate_css_error( 'a declaration without a property or a value' );
 		}
+		$out[ $property ] = $value;
 	}
 	return $out;
 }
@@ -221,7 +293,10 @@ function colorplate_property_family( $property ) {
 function colorplate_diff_css( $first, $second ) {
 	$flat   = array( array(), array() );
 	$nested = array();
-	$rules  = array( colorplate_parse_css( $first ), colorplate_parse_css( $second ) );
+	$rules  = array(
+		colorplate_parse_css( colorplate_strip_comments( $first ) ),
+		colorplate_parse_css( colorplate_strip_comments( $second ) ),
+	);
 	foreach ( $rules as $index => $sheet ) {
 		foreach ( $sheet as $rule ) {
 			if ( $rule['flat'] ) {
@@ -318,12 +393,18 @@ function colorplate_scope_css( $rules, $condition ) {
 		return preg_match( '/^body(?![\w-])/', $selector ) ? 'body' . $where . substr( $selector, 4 ) : $where . ' ' . $selector;
 	};
 	foreach ( $rules as $rule ) {
-		if ( $at || '@' === ( $rule['prelude'][0] ?? '' ) ) {
-			// Inside a media query of its own, the rules take the condition.
-			$inner = ! $at && ! $rule['flat'] && preg_match( '/^@(?:media|supports|container|layer)\b/', $rule['prelude'] );
-			$css  .= $rule['prelude'] . '{' . ( $inner ? colorplate_scope_css( colorplate_parse_css( $rule['body'] ), $condition ) : $rule['body'] ) . '}';
-		} elseif ( $rule['flat'] ) {
+		if ( $at ) {
+			// Everything goes inside the condition as it is.
+			$css .= $rule['prelude'] . '{' . $rule['body'] . '}';
+		} elseif ( '@' !== $rule['prelude'][0] ) {
+			// The selector takes the condition; rules nested inside it follow.
 			$css .= implode( ',', array_map( $scope, colorplate_split_css( $rule['prelude'], ',' ) ) ) . '{' . $rule['body'] . '}';
+		} elseif ( preg_match( '/^@(?:media|supports|container|layer)\b/', $rule['prelude'] ) ) {
+			// Inside a media query of its own, the rules take the condition.
+			$css .= $rule['prelude'] . '{' . colorplate_scope_css( colorplate_parse_css( $rule['body'] ), $condition ) . '}';
+		} else {
+			// Keyframes, a font: a selector can't make those conditional.
+			colorplate_css_error( 'an at-rule a selector cannot hold' );
 		}
 	}
 	return $at ? $condition . '{' . $css . '}' : $css;
@@ -347,18 +428,57 @@ function colorplate_get_all_styles() {
 }
 
 /**
- * Returns the CSS for the view's second palette, under its condition.
+ * Returns what to print for a second palette, from the two stylesheets.
+ *
+ * Nothing at all when the CSS reader can't follow either stylesheet or its
+ * own result: a second palette is printed whole or not at all.
+ *
+ * @param string $first     Every style with the page's colors.
+ * @param string $second    Every style with the second palette's.
+ * @param string $scheme    `dark` or `light`: the mode the second is for.
+ * @param string $condition The condition it applies under.
+ * @return string CSS, or an empty string.
+ */
+function colorplate_build_second_css( $first, $second, $scheme, $condition ) {
+	try {
+		$rules   = colorplate_diff_css( $first, $second );
+		$rules[] = array(
+			'prelude' => ':root',
+			'body'    => 'color-scheme:' . $scheme,
+			'flat'    => true,
+		);
+		$css     = colorplate_scope_css( $rules, $condition );
+		// The result has to read as rules too, the condition included.
+		colorplate_parse_css( $css );
+		return $css;
+	} catch ( UnexpectedValueException $error ) {
+		return '';
+	}
+}
+
+/**
+ * Returns the CSS for the view's second palette, under its condition, or an
+ * empty string when it can't be built.
  *
  * @param array $second The second palette.
  * @return string
  */
 function colorplate_get_second_css( $second ) {
-	$scheme    = colorplate_get_second_scheme( $second );
-	$condition = colorplate_get_condition( $scheme );
+	static $built = array();
+	$scheme       = colorplate_get_second_scheme( $second );
+	$condition    = colorplate_get_condition( $scheme );
 	// Kept until the page's own styles, the palette or the condition change.
-	$key    = 'colorplate_pair_' . md5( wp_get_global_stylesheet() . wp_json_encode( $second ) . $condition . filemtime( __FILE__ ) );
+	// The page's styles are told apart by their source: everything in
+	// theme.json, the site's styles and the page's palette, which covers
+	// the styles of single blocks too.
+	$source = WP_Theme_JSON_Resolver::get_merged_data()->get_raw_data();
+	$key    = 'colorplate_pair_' . md5( wp_json_encode( $source ) . wp_json_encode( $second ) . $condition . filemtime( __FILE__ ) . get_bloginfo( 'version' ) );
+	if ( isset( $built[ $key ] ) ) {
+		return $built[ $key ];
+	}
 	$cached = colorplate_get_transient( $key );
 	if ( is_string( $cached ) ) {
+		$built[ $key ] = $cached;
 		return $cached;
 	}
 	// Every style WordPress has for the theme with the page's colors, and
@@ -370,13 +490,9 @@ function colorplate_get_second_css( $second ) {
 	$other = colorplate_get_all_styles();
 	colorplate_applied( $page ? $page : false );
 	wp_clean_theme_json_cache();
-	$rules   = colorplate_diff_css( $first, $other );
-	$rules[] = array(
-		'prelude' => ':root',
-		'body'    => 'color-scheme:' . $scheme,
-		'flat'    => true,
-	);
-	$css     = colorplate_scope_css( $rules, $condition );
+	$css           = colorplate_build_second_css( $first, $other, $scheme, $condition );
+	$built[ $key ] = $css;
+	// An empty result is kept too, so a page isn't built again on each view.
 	set_transient( $key, $css, WEEK_IN_SECONDS );
 	return $css;
 }

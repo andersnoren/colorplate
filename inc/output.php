@@ -245,6 +245,10 @@ function colorplate_print_theme_color() {
 		return;
 	}
 	$second = colorplate_get_second();
+	// A second palette that can't be printed doesn't count.
+	if ( $second && '' === colorplate_get_second_css( $second ) ) {
+		$second = null;
+	}
 	$other  = $second ? colorplate_get_palette_hex( $second ) : null;
 	$scheme = $other ? colorplate_get_second_scheme( $second ) : '';
 	if ( $other && colorplate_get_condition( $scheme ) === "@media (prefers-color-scheme: $scheme)" ) {
