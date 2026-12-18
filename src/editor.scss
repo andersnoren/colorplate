@@ -29,6 +29,21 @@
 	display: block;
 }
 
+// The row that opens the menu: 40px with its border, as core's controls,
+// with or without stripes.
+.colorplate-dropdown .colorplate-item {
+	display: flex;
+	align-items: center;
+	height: 38px;
+	padding-top: 0;
+	padding-bottom: 0;
+
+	> * {
+		flex-grow: 1;
+		min-width: 0;
+	}
+}
+
 // The items use core's MenuItemsChoice class, which sets their height and a
 // 12px inset; the group labels (Dark, Light) get the same inset, so they line
 // up with the stripes, as labels and items do in core's Options menu.
@@ -111,4 +126,21 @@
 	li {
 		margin: 0;
 	}
+}
+
+// The dialog keeps its top edge in place between its two views, which differ
+// in height. Core centers a dialog; under 600px it fills the screen.
+@media (min-width: 600px) {
+
+	.colorplate-library.components-modal__frame {
+		margin-top: 10vh;
+		margin-bottom: auto;
+		max-height: calc(100% - 10vh - 60px);
+	}
+}
+
+// The way back to the list, flush with the dialog's content.
+.colorplate-library__back.components-button {
+	margin-left: -8px;
+	padding-left: 4px;
 }

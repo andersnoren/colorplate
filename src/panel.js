@@ -18,6 +18,7 @@ import {
 	Dropdown,
 	ExternalLink,
 	FlexItem,
+	Icon,
 	MenuGroup,
 	MenuItem,
 	NavigableMenu,
@@ -29,7 +30,7 @@ import {
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 /* eslint-enable @wordpress/no-unsafe-wp-apis */
-import { check } from '@wordpress/icons';
+import { check, chevronDown } from '@wordpress/icons';
 
 import Library from './library';
 import { forgetPreview, usePreview } from './preview';
@@ -69,10 +70,19 @@ export function Swatches( { palette } ) {
  * @param {Object}               props.value    The chosen palette.
  * @param {(id: string) => void} props.onChange Called with a palette's id.
  * @param {(() => void)|null}    props.onNew    Starts a new palette (null: not offered).
+ * @param {(() => void)|null}    props.onEdit   Opens the chosen palette in the dialog, a theme palette as a copy (null: not offered).
  * @param {string}               props.label    What is picked, for the menu's name.
  * @param {string}               props.named    The same with the chosen palette's name, for the row's.
  */
-function PalettePicker( { palettes, value, onChange, onNew, label, named } ) {
+function PalettePicker( {
+	palettes,
+	value,
+	onChange,
+	onNew,
+	onEdit,
+	label,
+	named,
+} ) {
 	const site = palettes[ 0 ];
 	const themes = palettes.filter( ( palette ) => palette.kind === 'theme' );
 	const groups = [
@@ -138,6 +148,7 @@ function PalettePicker( { palettes, value, onChange, onNew, label, named } ) {
 							>
 								{ value.title }
 							</FlexItem>
+							<Icon icon={ chevronDown } size={ 18 } />
 						</HStack>
 					</Item>
 				</ItemGroup>
@@ -159,16 +170,32 @@ function PalettePicker( { palettes, value, onChange, onNew, label, named } ) {
 							) }
 						</MenuGroup>
 					) ) }
-					{ onNew && (
+					{ ( onNew || onEdit ) && (
 						<MenuGroup>
-							<MenuItem
-								onClick={ () => {
-									onClose();
-									onNew();
-								} }
-							>
-								{ __( 'New palette', 'colorplate' ) }
-							</MenuItem>
+							{ onEdit && (
+								<MenuItem
+									onClick={ () => {
+										onClose();
+										onEdit();
+									} }
+								>
+									{ value.kind === 'custom'
+										? /* translators: Menu item that opens the chosen palette for editing. */
+											__( 'Edit palette', 'colorplate' )
+										: /* translators: Menu item that makes a copy of the chosen theme palette and opens it for editing. */
+											__( 'Edit a copy', 'colorplate' ) }
+								</MenuItem>
+							) }
+							{ onNew && (
+								<MenuItem
+									onClick={ () => {
+										onClose();
+										onNew();
+									} }
+								>
+									{ __( 'New palette', 'colorplate' ) }
+								</MenuItem>
+							) }
 						</MenuGroup>
 					) }
 				</NavigableMenu>
@@ -222,38 +249,17 @@ function LamplighterNote() {
 }
 
 /**
- * The button under a picker that opens its palette in the dialog: a custom
- * palette itself, a theme palette as a copy. None for other choices.
+ * Where the dialog starts for a chosen palette: a custom palette itself, a
+ * theme palette as a copy. Nothing for other choices.
  *
- * @param {Object}                  props
- * @param {?Object}                 props.palette The chosen palette.
- * @param {(start: Object) => void} props.onEdit  Opens the dialog at a starting point.
+ * @param {?Object} palette The chosen palette.
+ * @return {?Object} The starting point, or null.
  */
-function EditButton( { palette, onEdit } ) {
-	if ( ! [ 'custom', 'theme' ].includes( palette?.kind ) ) {
-		return null;
+function editStart( palette ) {
+	if ( palette?.kind === 'custom' ) {
+		return { edit: palette.id };
 	}
-	return (
-		<HStack justify="flex-start">
-			<Button
-				variant="secondary"
-				size="compact"
-				onClick={ () =>
-					onEdit(
-						palette.kind === 'custom'
-							? { edit: palette.id }
-							: { copy: palette.id }
-					)
-				}
-			>
-				{ palette.kind === 'custom'
-					? /* translators: Button that opens the chosen palette for editing. */
-						__( 'Edit palette', 'colorplate' )
-					: /* translators: Button that makes a copy of the chosen theme palette and opens it for editing. */
-						__( 'Edit a copy', 'colorplate' ) }
-			</Button>
-		</HStack>
-	);
+	return palette?.kind === 'theme' ? { copy: palette.id } : null;
 }
 
 /**
@@ -373,10 +379,14 @@ function SecondPalette( {
 				value={ value }
 				onChange={ onChange }
 				onNew={ onNew }
+				onEdit={
+					onEdit && editStart( second )
+						? () => onEdit( editStart( second ) )
+						: null
+				}
 				label={ label }
 				named={ named }
 			/>
-			{ onEdit && <EditButton palette={ second } onEdit={ onEdit } /> }
 			<p className="colorplate-help components-base-control__help">
 				{ secondHelp( pair, ! first.dark, !! second, !! first.id ) }
 			</p>
@@ -490,9 +500,12 @@ export default function Panel() {
 		);
 	const chosenNamed = named.find( ( palette ) => palette.id === chosen.id );
 	// With a second palette, the first is named for its mode too.
+	// The label over it stays in place either way.
 	const firstLabels = second
 		? modeLabels( chosen.dark, chosenNamed.title )
 		: {
+				/* translators: Label of the palette a page has, over the control that picks it. */
+				visible: _x( 'Palette', 'label', 'colorplate' ),
 				label: __( 'Color palette', 'colorplate' ),
 				named: sprintf(
 					/* translators: %s: The name of the chosen palette, such as Evening. The button opens the list of palettes. */
@@ -530,11 +543,9 @@ export default function Panel() {
 		>
 			<VStack spacing={ 4 }>
 				<VStack spacing={ 2 } className="colorplate-picker">
-					{ second && (
-						<BaseControl.VisualLabel>
-							{ firstLabels.label }
-						</BaseControl.VisualLabel>
-					) }
+					<BaseControl.VisualLabel>
+						{ firstLabels.visible ?? firstLabels.label }
+					</BaseControl.VisualLabel>
 					<PalettePicker
 						palettes={ named }
 						value={ chosenNamed }
@@ -542,12 +553,14 @@ export default function Panel() {
 						onNew={
 							canEdit ? () => openFirst( { copy: '' } ) : null
 						}
+						onEdit={
+							canEdit && editStart( chosen )
+								? () => openFirst( editStart( chosen ) )
+								: null
+						}
 						label={ firstLabels.label }
 						named={ firstLabels.named }
 					/>
-					{ canEdit && (
-						<EditButton palette={ chosen } onEdit={ openFirst } />
-					) }
 					{ firstHelp && (
 						<p className="colorplate-help components-base-control__help">
 							{ firstHelp }

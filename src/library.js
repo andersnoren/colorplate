@@ -21,7 +21,6 @@ import {
 	Notice,
 	TextControl,
 	__experimentalConfirmDialog as ConfirmDialog,
-	__experimentalHeading as Heading,
 	__experimentalHStack as HStack,
 	__experimentalItem as Item,
 	__experimentalItemGroup as ItemGroup,
@@ -288,7 +287,7 @@ export default function Library( {
 		}
 	}, [ shown ] );
 
-	// Under the name: how many pages a saved palette is on, once counted.
+	// Beside Save: how many pages a saved palette is on, once counted.
 	let usedText;
 	if ( draft?.id && usage ) {
 		usedText = used
@@ -305,12 +304,17 @@ export default function Library( {
 			: __( 'Not used on any page yet.', 'colorplate' );
 	}
 
+	// The dialog is titled for its view: the list, or the palette in it.
+	let title =
+		/* translators: Title of the dialog with the site's own palettes. */
+		__( 'Your palettes', 'colorplate' );
+	if ( draft ) {
+		title = draft.id ? opened.name : __( 'New palette', 'colorplate' );
+	}
+
 	return (
 		<Modal
-			title={
-				/* translators: Title of the dialog with the site's own palettes. */
-				__( 'Your palettes', 'colorplate' )
-			}
+			title={ title }
 			onRequestClose={ close }
 			size="small"
 			className="colorplate-library"
@@ -437,7 +441,14 @@ export default function Library( {
 														closeMenu();
 													} }
 												>
-													{ palette.title }
+													<HStack justify="flex-start">
+														<Swatches
+															palette={ palette }
+														/>
+														<span className="colorplate-item__title">
+															{ palette.title }
+														</span>
+													</HStack>
 												</MenuItem>
 											)
 										) }
@@ -450,23 +461,20 @@ export default function Library( {
 			) }
 			{ draft && (
 				<VStack spacing={ 4 } ref={ view }>
-					<HStack spacing={ 2 }>
+					<HStack>
 						<Button
+							className="colorplate-library__back"
 							icon={ isRTL() ? chevronRight : chevronLeft }
-							size="small"
-							label={
-								/* translators: Button that goes back to the list of palettes. */
+							size="compact"
+							variant="tertiary"
+							aria-label={
+								/* translators: Accessible name of the button that goes back to the list of palettes. */
 								__( 'Back to your palettes', 'colorplate' )
 							}
 							onClick={ () => leaveFor( null ) }
-						/>
-						<FlexItem isBlock>
-							<Heading level={ 2 } size={ 13 }>
-								{ draft.id
-									? opened.name
-									: __( 'New palette', 'colorplate' ) }
-							</Heading>
-						</FlexItem>
+						>
+							{ __( 'Your palettes', 'colorplate' ) }
+						</Button>
 						{ !! draft.id && (
 							<DropdownMenu
 								icon={ moreVertical }
@@ -474,7 +482,7 @@ export default function Library( {
 									/* translators: The name of the menu with what can be done with a palette. */
 									__( 'Palette options', 'colorplate' )
 								}
-								toggleProps={ { size: 'small' } }
+								toggleProps={ { size: 'compact' } }
 								controls={ [
 									{
 										/* translators: Menu item that makes a copy of a palette, to edit. */
@@ -505,7 +513,6 @@ export default function Library( {
 						}
 						value={ draft.name }
 						maxLength={ 80 }
-						help={ usedText }
 						onChange={ ( name ) => setDraft( { ...draft, name } ) }
 						__next40pxDefaultSize
 						__nextHasNoMarginBottom
@@ -548,7 +555,12 @@ export default function Library( {
 							{ error }
 						</Notice>
 					) }
-					<HStack justify="flex-end">
+					<HStack alignment="center">
+						<FlexItem isBlock>
+							{ usedText && (
+								<p className="colorplate-help">{ usedText }</p>
+							) }
+						</FlexItem>
 						<Button
 							variant="primary"
 							isBusy={ busy }
