@@ -41,9 +41,9 @@ function colorplate_resolve() {
 	/**
 	 * Filters the palettes of the current view.
 	 *
-	 * @param array $choice  `palette`, and `second` for the other mode when
-	 *                       Lamplighter is active: each a palette id
-	 *                       (`theme:<slug>`), or '' for the site's colors.
+	 * @param array $choice  `palette`, and `second` for the other mode: each
+	 *                       a palette id (`theme:<slug>`, `custom:<id>` or
+	 *                       `lamplighter:own`), or '' for the site's colors.
 	 * @param int   $post_id The page or post shown, or 0 on other views.
 	 */
 	$choice = colorplate_sanitize_choice( apply_filters( 'colorplate_choice', $choice, $post_id ) );
