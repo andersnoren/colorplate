@@ -78,7 +78,7 @@ function draftOf( palette, copy ) {
  * @param {Object[]}                     props.palettes  Every palette, from PHP.
  * @param {Object}                       props.start     Where to start: `edit` (a palette id) or `copy` (the id of the palette to copy, '' for the site's colors).
  * @param {(palettes: Object[]) => void} props.onChange  Called with the palettes after a save or a delete.
- * @param {(id: string) => void}         props.onCreated Called with the id of a palette just made.
+ * @param {(palette: Object) => void}    props.onCreated Called with a palette just made, which becomes the choice of the picker the dialog was opened from.
  * @param {(id: string) => void}         props.onSaved   Called with the id of a palette just changed or deleted.
  * @param {(live: Object|null) => void}  props.onPreview Called with what to show in the canvas: `{ id, colors }`, or null for the page's own palette.
  * @param {() => void}                   props.onClose   Closes the dialog.
@@ -110,9 +110,6 @@ export default function Library( {
 	// The palette being edited, as it was when it was opened, and as it is.
 	const [ opened, setOpened ] = useState( first );
 	const [ draft, setDraft ] = useState( opened );
-	// Whether the palette being edited is the new one the panel asked for,
-	// which becomes the page's palette when it is saved.
-	const [ forPage, setForPage ] = useState( start.copy !== undefined );
 	// How many pages use each palette: null until it has been counted.
 	const [ usage, setUsage ] = useState( null );
 	const [ busy, setBusy ] = useState( false );
@@ -158,7 +155,6 @@ export default function Library( {
 	useEffect( () => () => onPreview( null ), [ onPreview ] );
 
 	const open = ( next ) => {
-		setForPage( false );
 		setOpened( next );
 		setDraft( next );
 		setError( '' );
@@ -226,8 +222,8 @@ export default function Library( {
 				const saved = response.palettes.find(
 					( palette ) => palette.id === response.id
 				);
-				if ( ! draft.id && forPage ) {
-					onCreated( response.id );
+				if ( ! draft.id && saved ) {
+					onCreated( saved );
 				}
 				onSaved( response.id );
 				if ( saved ) {

@@ -31,6 +31,7 @@ import {
 } from '@wordpress/components';
 /* eslint-enable @wordpress/no-unsafe-wp-apis */
 import { check, chevronDown } from '@wordpress/icons';
+import { store as noticesStore } from '@wordpress/notices';
 
 import Library from './library';
 import { forgetPreview, usePreview } from './preview';
@@ -426,6 +427,7 @@ export default function Panel() {
 		};
 	}, [] );
 	const { editPost } = useDispatch( editorStore );
+	const { createSuccessNotice } = useDispatch( noticesStore );
 	const {
 		postTypes = [],
 		canEdit = false,
@@ -500,6 +502,43 @@ export default function Panel() {
 	const openSecond = ( start ) => {
 		setShowSecond( true );
 		setDialog( { ...start, second: true } );
+	};
+	// A palette made in the dialog becomes the choice of the picker the
+	// dialog was opened from. That happens behind the dialog, so a notice
+	// says it.
+	const created = ( palette ) => {
+		// The mode the palette is for, when the page has or gets a pair.
+		let dark = null;
+		if ( dialog?.second ) {
+			pickSecond( palette.id );
+			setShowSecond( true );
+			dark = ! chosen.dark;
+		} else {
+			pick( palette.id );
+			dark = second ? palette.dark : null;
+		}
+		const messages = {
+			/* translators: %s: The name of a palette, such as Dusk. */
+			one: __( '%s is now this page’s palette.', 'colorplate' ),
+			/* translators: %s: The name of a palette, such as Dusk. */
+			dark: __(
+				'%s is now this page’s dark mode palette.',
+				'colorplate'
+			),
+			/* translators: %s: The name of a palette, such as Dusk. */
+			light: __(
+				'%s is now this page’s light mode palette.',
+				'colorplate'
+			),
+		};
+		let message = messages.one;
+		if ( dark !== null ) {
+			message = dark ? messages.dark : messages.light;
+		}
+		createSuccessNotice( sprintf( message, palette.title ), {
+			type: 'snackbar',
+			id: 'colorplate-created',
+		} );
 	};
 	// And from the first: the canvas shows the first palette afterwards.
 	const openFirst = ( start ) => {
@@ -687,14 +726,7 @@ export default function Panel() {
 					palettes={ palettes }
 					start={ dialog }
 					onChange={ setPalettes }
-					onCreated={ ( id ) => {
-						if ( dialog.second ) {
-							pickSecond( id );
-							setShowSecond( true );
-						} else {
-							pick( id );
-						}
-					} }
+					onCreated={ created }
 					onSaved={ ( id ) => {
 						forgetPreview( id );
 						setVersion( ( count ) => count + 1 );
