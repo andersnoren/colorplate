@@ -15,7 +15,7 @@ A launch page in your product’s colors, an essay that reads better after dark,
 
 The palettes are your block theme’s own, the same ones you find under Styles › Colors in the Site Editor, so the page looks the way the theme’s designer meant it to in those colors. Only the colors change. Your fonts, spacing and layout stay as they are. If your theme has no palette you like, or none at all, make your own in a few clicks.
 
-A color plate was a page printed in color and bound into a book of black and white ones. Colorplate does the same for your site.
+A colorplate is a page printed in color and bound in among a book’s black-and-white pages. Colorplate does the same for your site.
 
 ![The same page in two of the Ipsum theme’s palettes, and in front of them in the site’s own colors](.wordpress-org/screenshot-4.png)
 
