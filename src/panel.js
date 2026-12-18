@@ -353,8 +353,8 @@ function sentences( post ) {
 				'Choose a palette to give this post its own colors.',
 				'colorplate'
 			),
-			ownView: __(
-				'Used on this post’s own view. The rest of the site keeps its colors.',
+			only: __(
+				'Applies to this post only. The rest of the site keeps its colors.',
 				'colorplate'
 			),
 			/* translators: %s: The name of a palette, such as Dusk. */
@@ -405,8 +405,8 @@ function sentences( post ) {
 			'Choose a palette to give this page its own colors.',
 			'colorplate'
 		),
-		ownView: __(
-			'Used on this page’s own view. The rest of the site keeps its colors.',
+		only: __(
+			'Applies to this page only. The rest of the site keeps its colors.',
 			'colorplate'
 		),
 		/* translators: %s: The name of a palette, such as Dusk. */
@@ -734,7 +734,7 @@ export default function Panel() {
 	} else if ( ! chosen.id ) {
 		firstHelp = text.choose;
 	} else if ( ! second ) {
-		firstHelp = text.ownView;
+		firstHelp = text.only;
 	}
 	// The second picker starts as a link, so a page with no palettes has one
 	// picker. It is open once asked for or set, and, with Lamplighter
