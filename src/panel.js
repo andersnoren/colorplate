@@ -370,11 +370,11 @@ function SecondPalette( {
 				label={ label }
 				named={ named }
 			/>
+			{ onEdit && <EditButton palette={ second } onEdit={ onEdit } /> }
 			<p className="colorplate-help components-base-control__help">
 				{ secondHelp( pair, ! first.dark, !! second, !! first.id ) }
 			</p>
 			{ second?.kind === 'lamplighter' && <LamplighterNote /> }
-			{ onEdit && <EditButton palette={ second } onEdit={ onEdit } /> }
 		</VStack>
 	);
 }
@@ -539,15 +539,15 @@ export default function Panel() {
 						label={ firstLabels.label }
 						named={ firstLabels.named }
 					/>
+					{ canEdit && (
+						<EditButton palette={ chosen } onEdit={ openFirst } />
+					) }
 					{ firstHelp && (
 						<p className="colorplate-help components-base-control__help">
 							{ firstHelp }
 						</p>
 					) }
 					{ chosen.kind === 'lamplighter' && <LamplighterNote /> }
-					{ canEdit && (
-						<EditButton palette={ chosen } onEdit={ openFirst } />
-					) }
 				</VStack>
 				{ ( second || addSecond || pair.lamplighter === 'active' ) && (
 					<SecondPalette
