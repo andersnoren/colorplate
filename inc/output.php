@@ -42,6 +42,12 @@ function colorplate_apply() {
 		return;
 	}
 	$palette = colorplate_resolve()['palette'];
+	if ( ! $palette && ! colorplate_get_second() ) {
+		return;
+	}
+	// After WordPress has put the global styles in line, which these follow.
+	add_action( 'wp_enqueue_scripts', 'colorplate_enqueue', 20 );
+	add_action( 'wp_head', 'colorplate_print_theme_color', 1 );
 	if ( ! $palette ) {
 		return;
 	}
@@ -55,8 +61,6 @@ function colorplate_apply() {
 	add_action( 'shutdown', 'colorplate_forget_stylesheet' );
 	add_filter( 'pre_transient_wp_styles_for_blocks', 'colorplate_get_block_styles' );
 	add_filter( 'pre_set_transient_wp_styles_for_blocks', 'colorplate_keep_block_styles' );
-	add_action( 'wp_enqueue_scripts', 'colorplate_enqueue' );
-	add_action( 'wp_head', 'colorplate_print_theme_color', 1 );
 }
 
 /**
@@ -198,15 +202,31 @@ function colorplate_keep_block_styles( $value ) {
 
 /**
  * Tells the browser whether the page is dark or light, so its own form
- * controls and scrollbars match.
+ * controls and scrollbars match, and prints the styles of a second palette.
  */
 function colorplate_enqueue() {
-	$background = colorplate_get_background();
-	if ( ! $background['hex'] ) {
+	$css = '';
+	if ( colorplate_applied() ) {
+		$background = colorplate_get_background();
+		if ( $background['hex'] ) {
+			$css = ':root{color-scheme:' . ( $background['dark'] ? 'dark' : 'light' ) . '}';
+		}
+	}
+	$second = colorplate_get_second();
+	if ( $second ) {
+		$css .= colorplate_get_second_css( $second );
+	}
+	if ( '' === $css ) {
+		return;
+	}
+	// Right after WordPress's global styles, as part of them: the styles of
+	// single blocks that come later on the page then still come later.
+	if ( wp_style_is( 'global-styles', 'enqueued' ) ) {
+		wp_add_inline_style( 'global-styles', $css );
 		return;
 	}
 	wp_register_style( 'colorplate', false, array(), '1' );
-	wp_add_inline_style( 'colorplate', ':root{color-scheme:' . ( $background['dark'] ? 'dark' : 'light' ) . '}' );
+	wp_add_inline_style( 'colorplate', $css );
 	wp_enqueue_style( 'colorplate' );
 }
 
@@ -214,10 +234,23 @@ function colorplate_enqueue() {
  * Prints the page's background as the browser's theme color (the address bar,
  * on phones). First in the head, so it wins over a tag from the theme. Not
  * where Lamplighter prints a pair of its own.
+ *
+ * With a second palette that follows the visitor's system setting, one tag
+ * for each mode. Under a condition of the site's own, the browser can't be
+ * told, so the tag is the page's first color.
  */
 function colorplate_print_theme_color() {
 	$hex = colorplate_get_background()['hex'];
-	if ( $hex && ! has_action( 'wp_head', 'lamplighter_print_head' ) ) {
+	if ( ! $hex || has_action( 'wp_head', 'lamplighter_print_head' ) ) {
+		return;
+	}
+	$second = colorplate_get_second();
+	$other  = $second ? colorplate_get_palette_hex( $second ) : null;
+	$scheme = $other ? colorplate_get_second_scheme( $second ) : '';
+	if ( $other && colorplate_get_condition( $scheme ) === "@media (prefers-color-scheme: $scheme)" ) {
+		printf( '<meta name="theme-color" content="%s" media="(prefers-color-scheme: %s)">' . "\n", esc_attr( $hex ), 'dark' === $scheme ? 'light' : 'dark' );
+		printf( '<meta name="theme-color" content="%s" media="(prefers-color-scheme: %s)">' . "\n", esc_attr( $other ), esc_attr( $scheme ) );
+	} elseif ( colorplate_applied() ) {
 		printf( '<meta name="theme-color" content="%s">' . "\n", esc_attr( $hex ) );
 	}
 }

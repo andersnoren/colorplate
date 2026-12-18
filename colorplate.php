@@ -23,6 +23,7 @@ require __DIR__ . '/inc/resolve.php';
 require __DIR__ . '/inc/output.php';
 require __DIR__ . '/inc/library.php';
 require __DIR__ . '/inc/lamplighter.php';
+require __DIR__ . '/inc/pair.php';
 require __DIR__ . '/inc/editor.php';
 
 add_action( 'init', 'colorplate_register_meta' );

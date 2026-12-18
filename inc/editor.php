@@ -194,6 +194,33 @@ function colorplate_get_editor_palettes() {
 }
 
 /**
+ * Returns what the panel needs to know about how a second palette is shown.
+ *
+ * @return array `lamplighter` (`active`, `installed` or `none`), `link` (where
+ *               this user can install or activate it, or ''), and `own`:
+ *               whether a filter has replaced the visitor's system setting
+ *               as the condition.
+ */
+function colorplate_get_pair_data() {
+	$state = 'none';
+	$link  = '';
+	if ( function_exists( 'lamplighter_get_config' ) ) {
+		$state = 'active';
+	} elseif ( file_exists( WP_PLUGIN_DIR . '/lamplighter/lamplighter.php' ) ) {
+		$state = 'installed';
+		$link  = current_user_can( 'activate_plugins' ) ? admin_url( 'plugins.php' ) : '';
+	} elseif ( current_user_can( 'install_plugins' ) ) {
+		// The plugin installer, with Lamplighter searched for.
+		$link = admin_url( 'plugin-install.php?s=lamplighter&tab=search&type=term' );
+	}
+	return array(
+		'lamplighter' => $state,
+		'link'        => $link,
+		'own'         => colorplate_get_condition( 'dark' ) !== '@media (prefers-color-scheme: dark)',
+	);
+}
+
+/**
  * Loads the panel in the post editor, for post types that can have a
  * palette, and in the Site Editor, where pages are edited too.
  */
@@ -221,8 +248,9 @@ function colorplate_enqueue_editor() {
 		'colors'    => colorplate_get_site_colors(),
 		'fixed'     => colorplate_fixed_colors(),
 		'canEdit'   => current_user_can( 'edit_theme_options' ),
-		// Whether Lamplighter is active, for the second palette.
-		'pairing'   => function_exists( 'lamplighter_get_config' ),
+		// For the second palette: whether Lamplighter switches it, and
+		// whether the site has a condition of its own for it.
+		'pair'      => colorplate_get_pair_data(),
 	);
 	// The preview of the palette this post has now, so the canvas doesn't
 	// start in the site's colors.

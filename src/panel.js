@@ -3,7 +3,7 @@
  */
 import { __, _x, sprintf } from '@wordpress/i18n';
 import { useDispatch, useSelect } from '@wordpress/data';
-import { useCallback, useState } from '@wordpress/element';
+import { useCallback, useEffect, useRef, useState } from '@wordpress/element';
 import {
 	PluginDocumentSettingPanel,
 	store as editorStore,
@@ -16,6 +16,7 @@ import {
 	BaseControl,
 	Button,
 	Dropdown,
+	ExternalLink,
 	FlexItem,
 	MenuGroup,
 	MenuItem,
@@ -207,17 +208,97 @@ function modeLabels( dark, title ) {
 }
 
 /**
- * The second palette, with Lamplighter active: the one its toggle switches
- * to on this page. Named for the mode it is for, the opposite of the page's
- * first palette (or of the site's colors, when the page has none).
+ * The help text under the second palette: what shows it to visitors.
+ *
+ * @param {Object}  pair    How a second palette is shown on this site, from PHP.
+ * @param {boolean} forDark Whether the second palette is for dark mode.
+ * @param {boolean} isSet   Whether the page has a second palette.
+ * @param {boolean} first   Whether the page has a first palette.
+ * @return {string} The text.
+ */
+function secondHelp( pair, forDark, isSet, first ) {
+	if ( pair.lamplighter === 'active' ) {
+		if ( isSet ) {
+			return __(
+				'Lamplighter’s toggle switches between the two palettes on this page. The rest of the site keeps its colors.',
+				'colorplate'
+			);
+		}
+		return first
+			? __(
+					'Without one, this page keeps its palette and Lamplighter’s toggle isn’t shown on it.',
+					'colorplate'
+				)
+			: __(
+					'Without one, Lamplighter’s toggle switches this page as the rest of the site.',
+					'colorplate'
+				);
+	}
+	// A condition of the site's own, set by a developer.
+	if ( pair.own ) {
+		if ( isSet ) {
+			return forDark
+				? __(
+						'Shown when the site is in dark mode. The rest of the site keeps its colors.',
+						'colorplate'
+					)
+				: __(
+						'Shown when the site is in light mode. The rest of the site keeps its colors.',
+						'colorplate'
+					);
+		}
+		return forDark
+			? __(
+					'Choose a palette for when the site is in dark mode.',
+					'colorplate'
+				)
+			: __(
+					'Choose a palette for when the site is in light mode.',
+					'colorplate'
+				);
+	}
+	if ( isSet ) {
+		return forDark
+			? __(
+					'Shown to visitors whose device is set to dark mode. The rest of the site keeps its colors.',
+					'colorplate'
+				)
+			: __(
+					'Shown to visitors whose device is set to light mode. The rest of the site keeps its colors.',
+					'colorplate'
+				);
+	}
+	return forDark
+		? __(
+				'Choose a palette for visitors whose device is set to dark mode.',
+				'colorplate'
+			)
+		: __(
+				'Choose a palette for visitors whose device is set to light mode.',
+				'colorplate'
+			);
+}
+
+/**
+ * The second palette: the one the page has in the other mode. Named for the
+ * mode it is for, the opposite of the page's first palette (or of the site's
+ * colors, when the page has none).
  *
  * @param {Object}               props
  * @param {Object[]}             props.palettes Every palette, the site's colors first.
  * @param {Object}               props.first    The page's palette, or the site's colors.
  * @param {Object|null}          props.second   The second palette, if set.
  * @param {(id: string) => void} props.onChange Called with a palette's id, '' for none.
+ * @param {Object}               props.pair     How a second palette is shown on this site, from PHP.
+ * @param {boolean}              props.focus    Whether to move focus to the picker when it appears.
  */
-function SecondPalette( { palettes, first, second, onChange } ) {
+function SecondPalette( { palettes, first, second, onChange, pair, focus } ) {
+	const wrapper = useRef();
+	useEffect( () => {
+		if ( focus ) {
+			wrapper.current?.querySelector( 'button' )?.focus();
+		}
+	}, [ focus ] );
 	const none = {
 		...palettes[ 0 ],
 		values: {},
@@ -236,25 +317,8 @@ function SecondPalette( { palettes, first, second, onChange } ) {
 	];
 	const value = second ?? none;
 	const { label, named } = modeLabels( ! first.dark, value.title );
-	let help;
-	if ( second ) {
-		help = __(
-			'Lamplighter’s toggle switches between the two palettes on this page. The rest of the site keeps its colors.',
-			'colorplate'
-		);
-	} else if ( first.id ) {
-		help = __(
-			'Without one, this page keeps its palette and Lamplighter’s toggle isn’t shown on it.',
-			'colorplate'
-		);
-	} else {
-		help = __(
-			'Without one, Lamplighter’s toggle switches this page as the rest of the site.',
-			'colorplate'
-		);
-	}
 	return (
-		<VStack spacing={ 2 } className="colorplate-picker">
+		<VStack spacing={ 2 } className="colorplate-picker" ref={ wrapper }>
 			<BaseControl.VisualLabel>{ label }</BaseControl.VisualLabel>
 			<PalettePicker
 				palettes={ choices }
@@ -265,8 +329,21 @@ function SecondPalette( { palettes, first, second, onChange } ) {
 				named={ named }
 			/>
 			<p className="colorplate-help components-base-control__help">
-				{ help }
+				{ secondHelp( pair, ! first.dark, !! second, !! first.id ) }
 			</p>
+			{ second && pair.lamplighter !== 'active' && pair.link && (
+				<p className="colorplate-help components-base-control__help">
+					{ __(
+						'Lamplighter adds a toggle that lets visitors switch between the two.',
+						'colorplate'
+					) }{ ' ' }
+					<ExternalLink href={ pair.link }>
+						{ pair.lamplighter === 'installed'
+							? __( 'Activate Lamplighter', 'colorplate' )
+							: __( 'Install Lamplighter', 'colorplate' ) }
+					</ExternalLink>
+				</p>
+			) }
 		</VStack>
 	);
 }
@@ -289,7 +366,7 @@ export default function Panel() {
 	const {
 		postTypes = [],
 		canEdit = false,
-		pairing = false,
+		pair = { lamplighter: 'none', link: '', own: false },
 	} = window.colorplateEditor ?? {};
 	// The palettes, as PHP gave them and as the dialog changes them.
 	const [ palettes, setPalettes ] = useState(
@@ -303,6 +380,9 @@ export default function Panel() {
 	const [ version, setVersion ] = useState( 0 );
 	// Whether the canvas shows the page's second palette. Not saved.
 	const [ showSecond, setShowSecond ] = useState( false );
+	// Whether the second picker was asked for, on a site where it starts as
+	// a button.
+	const [ addSecond, setAddSecond ] = useState( false );
 
 	const supported = postTypes.includes( postType ) && !! saved;
 	// A palette that is gone (another theme's, deleted, or removed in a theme
@@ -316,7 +396,6 @@ export default function Panel() {
 	// that is gone, or the same as the first, counts as none.
 	const second =
 		( supported &&
-			pairing &&
 			choice?.second &&
 			choice.second !== chosen?.id &&
 			palettes.find( ( palette ) => palette.id === choice.second ) ) ||
@@ -373,7 +452,17 @@ export default function Panel() {
 				),
 			};
 	let firstHelp;
-	if ( ! chosen.id ) {
+	if ( ! chosen.id && second ) {
+		firstHelp = chosen.dark
+			? __(
+					'In dark mode, this page has the site’s colors.',
+					'colorplate'
+				)
+			: __(
+					'In light mode, this page has the site’s colors.',
+					'colorplate'
+				);
+	} else if ( ! chosen.id ) {
 		firstHelp = __(
 			'This page has the site’s colors. Choose a palette to give it its own.',
 			'colorplate'
@@ -443,13 +532,35 @@ export default function Panel() {
 							</HStack>
 						) }
 				</VStack>
-				{ pairing && (
+				{ ( second || addSecond || pair.lamplighter === 'active' ) && (
 					<SecondPalette
 						palettes={ palettes }
 						first={ chosen }
 						second={ second }
 						onChange={ pickSecond }
+						pair={ pair }
+						focus={ addSecond }
 					/>
+				) }
+				{ ! second && ! addSecond && pair.lamplighter !== 'active' && (
+					<HStack justify="flex-start">
+						<Button
+							variant="link"
+							onClick={ () => setAddSecond( true ) }
+						>
+							{ chosen.dark
+								? /* translators: Button that shows the choice of a second palette for a page, for light mode. */
+									__(
+										'Add a light mode palette',
+										'colorplate'
+									)
+								: /* translators: Button that shows the choice of a second palette for a page, for dark mode. */
+									__(
+										'Add a dark mode palette',
+										'colorplate'
+									) }
+						</Button>
+					</HStack>
 				) }
 				{ second && (
 					<ToggleGroupControl
