@@ -41,7 +41,7 @@ Anyone who can edit a page can pick its palette. Making and changing palettes is
 
 = Works with Lamplighter =
 
-[Lamplighter](https://github.com/andersnoren/lamplighter), a free plugin by the maker of Colorplate, adds a toggle that lets visitors switch your site between light and dark mode. With both plugins active, the toggle follows each page’s own palettes. On a page with both a light mode and a dark mode palette, it switches between those two. On a page with only one palette, the toggle is hidden, since there’s nothing to switch to. Neither plugin needs the other.
+[Lamplighter](https://github.com/andersnoren/lamplighter), a free plugin by the maker of Colorplate, adds a toggle that lets visitors switch your site between light and dark mode. With both plugins active, the toggle follows each page’s own palettes. On a page with both a light mode and a dark mode palette, it switches between those two. On a page with a palette of its own and no second one, the page keeps that palette and the toggle is hidden. Neither plugin needs the other.
 
 = Accessible =
 
