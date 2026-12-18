@@ -190,6 +190,35 @@ function colorplate_delete_palette_cache() {
 }
 
 /**
+ * Returns a background as a hex code and whether it is dark: the one
+ * WordPress has resolved for this request (the site's, or the page's with a
+ * palette applied), or the one a palette's own data gives.
+ *
+ * Dark is a luminance under 0.2, as in Lamplighter: where white text reads
+ * better than black.
+ *
+ * @param array|null $data A palette's theme.json data.
+ * @return array `hex` (null if it can't be read) and `dark`.
+ */
+function colorplate_get_background( $data = null ) {
+	$lists      = (array) wp_get_global_settings( array( 'color', 'palette' ) );
+	$background = wp_get_global_styles( array( 'color', 'background' ) );
+	if ( $data ) {
+		$lists[]    = $data['settings']['color']['palette'] ?? array();
+		$background = $data['styles']['color']['background'] ?? $background;
+	}
+	$palette = array();
+	foreach ( $lists as $list ) {
+		$palette = array_merge( $palette, array_column( (array) $list, 'color', 'slug' ) );
+	}
+	$rgb = colorplate_rgb( $background, $palette ) ?? colorplate_rgb( $palette['base'] ?? $palette['background'] ?? '', $palette );
+	return array(
+		'hex'  => $rgb ? colorplate_hex( $rgb ) : null,
+		'dark' => $rgb && colorplate_luminance( $rgb ) < 0.2,
+	);
+}
+
+/**
  * Returns a palette by the id a page stores for it: `theme:<slug>` for one of
  * the theme's palettes.
  *

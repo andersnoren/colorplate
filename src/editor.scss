@@ -1,0 +1,47 @@
+// The panel in a page's settings. Spacing and labels come from core
+// components; this only draws the color stripes.
+
+// Stripes as in core's color variation previews (Styles → Browse styles), on
+// white so semitransparent colors don't show the sidebar through them.
+.colorplate-swatches {
+	display: flex;
+	flex-shrink: 0;
+	width: 80px;
+	height: 24px;
+	overflow: hidden;
+	border-radius: 2px;
+	outline: 1px solid rgba(0, 0, 0, 0.1);
+	outline-offset: -1px;
+	background: #fff;
+
+	> span {
+		flex-grow: 1;
+	}
+}
+
+.colorplate-item__title {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.colorplate-dropdown {
+	display: block;
+}
+
+// The items use core's MenuItemsChoice class, which sets their height and a
+// 12px inset; the group labels (Dark, Light) get the same inset, so they line
+// up with the stripes, as labels and items do in core's Options menu.
+.colorplate-dropdown__content {
+	width: 300px;
+	padding: 8px;
+
+	.components-menu-group__label {
+		padding-left: 12px;
+		padding-right: 12px;
+	}
+}
+
+.colorplate-help {
+	margin: 8px 0 0;
+}

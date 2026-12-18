@@ -172,15 +172,19 @@ function colorplate_register_rest_field() {
 		colorplate_get_post_types(),
 		'colorplate',
 		array(
-			'get_callback'    => fn( $post ) => colorplate_get_choice( $post['id'] ),
+			'get_callback'    => fn( $post ) => colorplate_get_choice( $post['id'] ) + array( 'can_pick' => colorplate_can_pick( $post['id'] ) ),
 			'update_callback' => 'colorplate_update_rest_field',
 			'schema'          => array(
 				'description' => __( 'The color palettes of this page, for the active theme.', 'colorplate' ),
 				'type'        => 'object',
 				'context'     => array( 'edit' ),
 				'properties'  => array(
-					'palette' => $id,
-					'second'  => $id,
+					'palette'  => $id,
+					'second'   => $id,
+					'can_pick' => array(
+						'type'     => 'boolean',
+						'readonly' => true,
+					),
 				),
 			),
 		)

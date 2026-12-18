@@ -11,13 +11,13 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Holds the palette applied to this request.
  *
- * @param array|null $set A palette to apply.
+ * @param array|false|null $set A palette to apply, or false for none again.
  * @return array|null
  */
 function colorplate_applied( $set = null ) {
 	static $palette = null;
-	if ( $set ) {
-		$palette = $set;
+	if ( null !== $set ) {
+		$palette = $set ? $set : null;
 	}
 	return $palette;
 }
@@ -67,7 +67,8 @@ function colorplate_apply() {
  * this page's stylesheet to the next.
  */
 function colorplate_forget_stylesheet() {
-	foreach ( array( 'wp_get_global_stylesheet', 'wp_get_global_styles_svg_filters', 'wp_get_global_styles_custom_css' ) as $key ) {
+	// The last two are from WordPress 6.6, which cached the settings too.
+	foreach ( array( 'wp_get_global_stylesheet', 'wp_get_global_styles_svg_filters', 'wp_get_global_styles_custom_css', 'wp_get_global_settings_custom', 'wp_get_global_settings_theme' ) as $key ) {
 		wp_cache_delete( $key, 'theme_json' );
 	}
 }
@@ -173,24 +174,6 @@ function colorplate_keep_block_styles( $value ) {
 	$site = get_transient( 'wp_styles_for_blocks' );
 	add_filter( 'pre_transient_wp_styles_for_blocks', 'colorplate_get_block_styles' );
 	return colorplate_is_block_styles( $site ) ? $site : $value;
-}
-
-/**
- * Returns the page's background as a hex code and whether it is dark, read
- * from the styles WordPress has resolved with the palette in place.
- *
- * @return array `hex` (null if it can't be read) and `dark`.
- */
-function colorplate_get_background() {
-	$palette = array();
-	foreach ( (array) wp_get_global_settings( array( 'color', 'palette' ) ) as $list ) {
-		$palette = array_merge( $palette, array_column( (array) $list, 'color', 'slug' ) );
-	}
-	$rgb = colorplate_rgb( wp_get_global_styles( array( 'color', 'background' ) ), $palette ) ?? colorplate_rgb( $palette['base'] ?? $palette['background'] ?? '', $palette );
-	return array(
-		'hex'  => $rgb ? colorplate_hex( $rgb ) : null,
-		'dark' => $rgb && colorplate_luminance( $rgb ) < 0.5,
-	);
 }
 
 /**
