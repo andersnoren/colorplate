@@ -165,6 +165,15 @@
 	min-width: 0;
 }
 
+.colorplate-colors__legend {
+	margin-top: 8px;
+}
+
+// The site's color is a span around core's indicator, for its tooltip.
+.colorplate-color__was {
+	display: flex;
+}
+
 .colorplate-colors__header {
 	margin-bottom: 8px;
 

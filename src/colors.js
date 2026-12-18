@@ -76,7 +76,17 @@ function ColorRow( { name, color, was, onChange } ) {
 							expanded={ false }
 							className="colorplate-color__swatches"
 						>
-							<ColorIndicator colorValue={ was } />
+							{ /* The value it replaces, on hover. */ }
+							<span
+								className="colorplate-color__was"
+								title={ sprintf(
+									/* translators: %s: A color value, such as #FAFAFA. */
+									__( 'The site’s color: %s', 'colorplate' ),
+									was
+								) }
+							>
+								<ColorIndicator colorValue={ was } />
+							</span>
 							<Icon
 								icon={ isRTL() ? arrowLeft : arrowRight }
 								size={ 16 }
@@ -118,8 +128,14 @@ function ColorRow( { name, color, was, onChange } ) {
  */
 export function ColorGroup( { colors, onChange, onReset, changed } ) {
 	const id = useId();
+	const legend = useId();
 	return (
-		<div role="group" aria-labelledby={ id } className="colorplate-group">
+		<div
+			role="group"
+			aria-labelledby={ id }
+			aria-describedby={ legend }
+			className="colorplate-group"
+		>
 			<HStack className="colorplate-colors__header">
 				<BaseControl.VisualLabel id={ id }>
 					{
@@ -155,6 +171,15 @@ export function ColorGroup( { colors, onChange, onReset, changed } ) {
 					/>
 				) ) }
 			</ItemGroup>
+			<p
+				id={ legend }
+				className="colorplate-help colorplate-colors__legend"
+			>
+				{ __(
+					'Each row shows the site’s color, then the color that replaces it in this palette.',
+					'colorplate'
+				) }
+			</p>
 		</div>
 	);
 }
