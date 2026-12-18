@@ -487,7 +487,7 @@ function secondHelp( pair, forDark, isSet, first, text ) {
  * @param {(() => void)|null}              props.onNew    Starts a new palette (null: not offered).
  * @param {((start: Object) => void)|null} props.onEdit   Opens the dialog at a starting point (null: not offered).
  * @param {Object}                         props.pair     How a second palette is shown on this site, from PHP.
- * @param {boolean}                        props.focus    Whether to move focus to the picker when it appears.
+ * @param {number}                         props.focus    Moves focus to the picker each time it goes up from 0.
  * @param {Object}                         props.text     The sentences for a page or for a post.
  */
 function SecondPalette( {
@@ -591,6 +591,16 @@ export default function Panel() {
 	// Whether the second picker was asked for, on a site where it starts as
 	// a button.
 	const [ addSecond, setAddSecond ] = useState( false );
+	// In a pair the light mode picker is above the dark one, so a choice can
+	// move a picker. These counts put focus back on the one that moved.
+	const [ focusSecond, setFocusSecond ] = useState( 0 );
+	const [ focusFirst, setFocusFirst ] = useState( 0 );
+	const firstPicker = useRef();
+	useEffect( () => {
+		if ( focusFirst ) {
+			firstPicker.current?.querySelector( 'button' )?.focus();
+		}
+	}, [ focusFirst ] );
 
 	const text = sentences( postType === 'post' );
 	const supported = postTypes.includes( postType ) && !! saved;
@@ -619,19 +629,29 @@ export default function Panel() {
 	// Edits have the saved value's shape (it also says whether the user can
 	// pick), so the editor sees a choice put back as no change.
 	const pick = useCallback(
-		( id ) =>
+		( id ) => {
 			editPost( {
 				colorplate: {
 					...saved,
 					palette: id,
 					second: choice?.second ?? '',
 				},
-			} ),
-		[ editPost, saved, choice?.second ]
+			} );
+			const next = palettes.find( ( palette ) => palette.id === id );
+			if ( second && next && !! next.dark !== !! chosen?.dark ) {
+				setFocusFirst( ( count ) => count + 1 );
+			}
+		},
+		[ editPost, saved, choice?.second, palettes, second, chosen?.dark ]
 	);
 	const pickSecond = ( id ) => {
 		// The canvas goes back to the first palette with the next second one.
 		setShowSecond( false );
+		// Beside a dark first palette, setting or clearing the second moves
+		// it above or below the first.
+		if ( chosen?.dark && !! id !== !! second ) {
+			setFocusSecond( ( count ) => count + 1 );
+		}
 		editPost( {
 			colorplate: {
 				...saved,
@@ -724,6 +744,54 @@ export default function Panel() {
 		!! second ||
 		addSecond ||
 		( pair.lamplighter === 'active' && !! chosen.id );
+	const firstBlock = (
+		<VStack
+			key="first"
+			spacing={ 2 }
+			className="colorplate-picker"
+			ref={ firstPicker }
+		>
+			<BaseControl.VisualLabel>
+				{ firstLabels.visible ?? firstLabels.label }
+			</BaseControl.VisualLabel>
+			<PalettePicker
+				palettes={ named }
+				value={ chosenNamed }
+				onChange={ pick }
+				onNew={ canEdit ? () => openFirst( { copy: '' } ) : null }
+				onEdit={
+					canEdit && editStart( chosen )
+						? () => openFirst( editStart( chosen ) )
+						: null
+				}
+				label={ firstLabels.label }
+				named={ firstLabels.named }
+			/>
+			{ firstHelp && (
+				<p className="colorplate-help components-base-control__help">
+					{ firstHelp }
+				</p>
+			) }
+			{ chosen.kind === 'lamplighter' && <LamplighterNote /> }
+		</VStack>
+	);
+	const secondBlock = showSecondPicker && (
+		<SecondPalette
+			key="second"
+			palettes={ palettes }
+			first={ chosen }
+			second={ second }
+			onChange={ pickSecond }
+			onNew={ canEdit ? () => openSecond( { copy: '' } ) : null }
+			onEdit={ canEdit ? openSecond : null }
+			pair={ pair }
+			focus={ ( addSecond ? 1 : 0 ) + focusSecond }
+			text={ text }
+		/>
+	);
+	// In a pair the light mode palette is above the dark one, whichever is
+	// the page's first, so a pair reads the same way on every page.
+	const lightFirst = ! ( second && chosen.dark );
 	return (
 		<PluginDocumentSettingPanel
 			name="palette"
@@ -731,47 +799,8 @@ export default function Panel() {
 			className="colorplate-panel"
 		>
 			<VStack spacing={ 4 }>
-				<VStack spacing={ 2 } className="colorplate-picker">
-					<BaseControl.VisualLabel>
-						{ firstLabels.visible ?? firstLabels.label }
-					</BaseControl.VisualLabel>
-					<PalettePicker
-						palettes={ named }
-						value={ chosenNamed }
-						onChange={ pick }
-						onNew={
-							canEdit ? () => openFirst( { copy: '' } ) : null
-						}
-						onEdit={
-							canEdit && editStart( chosen )
-								? () => openFirst( editStart( chosen ) )
-								: null
-						}
-						label={ firstLabels.label }
-						named={ firstLabels.named }
-					/>
-					{ firstHelp && (
-						<p className="colorplate-help components-base-control__help">
-							{ firstHelp }
-						</p>
-					) }
-					{ chosen.kind === 'lamplighter' && <LamplighterNote /> }
-				</VStack>
-				{ showSecondPicker && (
-					<SecondPalette
-						palettes={ palettes }
-						first={ chosen }
-						second={ second }
-						onChange={ pickSecond }
-						onNew={
-							canEdit ? () => openSecond( { copy: '' } ) : null
-						}
-						onEdit={ canEdit ? openSecond : null }
-						pair={ pair }
-						focus={ addSecond }
-						text={ text }
-					/>
-				) }
+				{ lightFirst ? firstBlock : secondBlock }
+				{ lightFirst ? secondBlock : firstBlock }
 				{ ! showSecondPicker && (
 					<HStack justify="flex-start">
 						<Button
@@ -798,37 +827,28 @@ export default function Panel() {
 							/* translators: Label of a control that picks which of a page's two palettes the editor shows. */
 							__( 'Show in the editor', 'colorplate' )
 						}
-						value={ showSecond ? 'second' : 'first' }
+						value={ showSecond === chosen.dark ? 'light' : 'dark' }
 						onChange={ ( value ) =>
-							setShowSecond( value === 'second' )
+							setShowSecond(
+								( value === 'light' ) === chosen.dark
+							)
 						}
 						isBlock
 						__next40pxDefaultSize
 						__nextHasNoMarginBottom
 					>
+						{ /* Light first, as the pickers above. */ }
 						<ToggleGroupControlOption
-							value="first"
-							label={
-								chosen.dark
-									? _x( 'Dark', 'palette mode', 'colorplate' )
-									: _x(
-											'Light',
-											'palette mode',
-											'colorplate'
-										)
-							}
+							value="light"
+							label={ _x(
+								'Light',
+								'palette mode',
+								'colorplate'
+							) }
 						/>
 						<ToggleGroupControlOption
-							value="second"
-							label={
-								chosen.dark
-									? _x(
-											'Light',
-											'palette mode',
-											'colorplate'
-										)
-									: _x( 'Dark', 'palette mode', 'colorplate' )
-							}
+							value="dark"
+							label={ _x( 'Dark', 'palette mode', 'colorplate' ) }
 						/>
 					</ToggleGroupControl>
 				) }
