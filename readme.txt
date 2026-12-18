@@ -31,7 +31,7 @@ A colorplate is a page printed in color and bound in among a book’s black-and-
 
 = Your palettes =
 
-* **New palette** starts from your site’s current colors, or as a copy of one of your theme’s palettes or of one of yours.
+* **New palette** starts from your site’s current colors, or as a copy of any palette you already have, the theme’s or your own.
 * Each color shows the color it replaces and opens a color picker, and the page in the editor shows each change as you make it.
 * A warning shows when text, links, headings or buttons would be hard to read.
 * The dialog tells you how many pages use a palette, since saving a change applies to all of them at once.
