@@ -260,35 +260,28 @@ export default function Panel() {
 							'colorplate'
 						) }
 			</p>
-			{ canEdit && chosen.kind !== 'site' && (
+			{ canEdit && [ 'custom', 'theme' ].includes( chosen.kind ) && (
 				<HStack
 					justify="flex-start"
 					className="colorplate-panel__actions"
 				>
-					{ chosen.kind === 'custom' && (
-						<Button
-							variant="secondary"
-							size="compact"
-							onClick={ () => setDialog( { edit: chosen.id } ) }
-						>
-							{
-								/* translators: Button that opens the chosen palette for editing. */
+					<Button
+						variant="secondary"
+						size="compact"
+						onClick={ () =>
+							setDialog(
+								chosen.kind === 'custom'
+									? { edit: chosen.id }
+									: { copy: chosen.id }
+							)
+						}
+					>
+						{ chosen.kind === 'custom'
+							? /* translators: Button that opens the chosen palette for editing. */
 								__( 'Edit palette', 'colorplate' )
-							}
-						</Button>
-					) }
-					{ chosen.kind !== 'lamplighter' && (
-						<Button
-							variant="tertiary"
-							size="compact"
-							onClick={ () => setDialog( { copy: chosen.id } ) }
-						>
-							{
-								/* translators: Button that makes a copy of the chosen palette, to edit. */
-								__( 'Duplicate', 'colorplate' )
-							}
-						</Button>
-					) }
+							: /* translators: Button that makes a copy of the chosen theme palette and opens it for editing. */
+								__( 'Edit a copy', 'colorplate' ) }
+					</Button>
 				</HStack>
 			) }
 			{ chosen.kind === 'lamplighter' && (
