@@ -17,13 +17,14 @@ import {
 	Button,
 	Dropdown,
 	FlexItem,
-	ToggleControl,
 	MenuGroup,
 	MenuItem,
 	NavigableMenu,
 	__experimentalHStack as HStack,
 	__experimentalItem as Item,
 	__experimentalItemGroup as ItemGroup,
+	__experimentalToggleGroupControl as ToggleGroupControl,
+	__experimentalToggleGroupControlOption as ToggleGroupControlOption,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 /* eslint-enable @wordpress/no-unsafe-wp-apis */
@@ -176,20 +177,47 @@ function PalettePicker( { palettes, value, onChange, onNew, label, named } ) {
 }
 
 /**
+ * The label of a palette by the mode it is for, and the same with the chosen
+ * palette's name, for the button that opens the list.
+ *
+ * @param {boolean} dark  Whether it is the palette for dark mode.
+ * @param {string}  title The chosen palette's name.
+ * @return {{label: string, named: string}} Both.
+ */
+function modeLabels( dark, title ) {
+	return dark
+		? {
+				/* translators: Label of the palette a page has in dark mode. */
+				label: __( 'Dark mode palette', 'colorplate' ),
+				named: sprintf(
+					/* translators: %s: The name of the chosen palette, such as Evening, or None. The button opens the list of palettes. */
+					__( 'Dark mode palette: %s', 'colorplate' ),
+					title
+				),
+			}
+		: {
+				/* translators: Label of the palette a page has in light mode. */
+				label: __( 'Light mode palette', 'colorplate' ),
+				named: sprintf(
+					/* translators: %s: The name of the chosen palette, such as Sunrise, or None. The button opens the list of palettes. */
+					__( 'Light mode palette: %s', 'colorplate' ),
+					title
+				),
+			};
+}
+
+/**
  * The second palette, with Lamplighter active: the one its toggle switches
  * to on this page. Named for the mode it is for, the opposite of the page's
  * first palette (or of the site's colors, when the page has none).
  *
- * @param {Object}                  props
- * @param {Object[]}                props.palettes Every palette, the site's colors first.
- * @param {Object}                  props.first    The page's palette, or the site's colors.
- * @param {Object|null}             props.second   The second palette, if set.
- * @param {(id: string) => void}    props.onChange Called with a palette's id, '' for none.
- * @param {boolean}                 props.shown    Whether the canvas shows the second palette.
- * @param {(show: boolean) => void} props.onShow   Shows the second palette in the canvas, or the first again.
+ * @param {Object}               props
+ * @param {Object[]}             props.palettes Every palette, the site's colors first.
+ * @param {Object}               props.first    The page's palette, or the site's colors.
+ * @param {Object|null}          props.second   The second palette, if set.
+ * @param {(id: string) => void} props.onChange Called with a palette's id, '' for none.
  */
-function SecondPalette( { palettes, first, second, onChange, shown, onShow } ) {
-	const forDark = ! first.dark;
+function SecondPalette( { palettes, first, second, onChange } ) {
 	const none = {
 		...palettes[ 0 ],
 		values: {},
@@ -207,15 +235,11 @@ function SecondPalette( { palettes, first, second, onChange, shown, onShow } ) {
 		),
 	];
 	const value = second ?? none;
-	const label = forDark
-		? /* translators: Label of the palette a page has in dark mode. */
-			__( 'Dark mode palette', 'colorplate' )
-		: /* translators: Label of the palette a page has in light mode. */
-			__( 'Light mode palette', 'colorplate' );
+	const { label, named } = modeLabels( ! first.dark, value.title );
 	let help;
 	if ( second ) {
 		help = __(
-			'Lamplighter’s toggle switches between the two palettes on this page.',
+			'Lamplighter’s toggle switches between the two palettes on this page. The rest of the site keeps its colors.',
 			'colorplate'
 		);
 	} else if ( first.id ) {
@@ -230,7 +254,7 @@ function SecondPalette( { palettes, first, second, onChange, shown, onShow } ) {
 		);
 	}
 	return (
-		<VStack spacing={ 2 } className="colorplate-second">
+		<VStack spacing={ 2 } className="colorplate-picker">
 			<BaseControl.VisualLabel>{ label }</BaseControl.VisualLabel>
 			<PalettePicker
 				palettes={ choices }
@@ -238,34 +262,11 @@ function SecondPalette( { palettes, first, second, onChange, shown, onShow } ) {
 				onChange={ onChange }
 				onNew={ null }
 				label={ label }
-				named={
-					forDark
-						? sprintf(
-								/* translators: %s: The name of the chosen palette, such as Evening, or None. The button opens the list of palettes. */
-								__( 'Dark mode palette: %s', 'colorplate' ),
-								value.title
-							)
-						: sprintf(
-								/* translators: %s: The name of the chosen palette, such as Sunrise, or None. The button opens the list of palettes. */
-								__( 'Light mode palette: %s', 'colorplate' ),
-								value.title
-							)
-				}
+				named={ named }
 			/>
 			<p className="colorplate-help components-base-control__help">
 				{ help }
 			</p>
-			{ second && (
-				<ToggleControl
-					label={
-						/* translators: Label of a switch that shows the page's second palette in the editor instead of its first. */
-						__( 'Show this palette in the editor', 'colorplate' )
-					}
-					checked={ shown }
-					onChange={ onShow }
-					__nextHasNoMarginBottom
-				/>
-			) }
 		</VStack>
 	);
 }
@@ -359,77 +360,138 @@ export default function Panel() {
 							_x( 'Default', 'no palette', 'colorplate' ),
 					}
 		);
+	const chosenNamed = named.find( ( palette ) => palette.id === chosen.id );
+	// With a second palette, the first is named for its mode too.
+	const firstLabels = second
+		? modeLabels( chosen.dark, chosenNamed.title )
+		: {
+				label: __( 'Color palette', 'colorplate' ),
+				named: sprintf(
+					/* translators: %s: The name of the chosen palette, such as Evening. The button opens the list of palettes. */
+					__( 'Color palette: %s', 'colorplate' ),
+					chosenNamed.title
+				),
+			};
+	let firstHelp;
+	if ( ! chosen.id ) {
+		firstHelp = __(
+			'This page has the site’s colors. Choose a palette to give it its own.',
+			'colorplate'
+		);
+	} else if ( ! second ) {
+		firstHelp = __(
+			'Used on this page’s own view. The rest of the site keeps its colors.',
+			'colorplate'
+		);
+	}
 	return (
 		<PluginDocumentSettingPanel
 			name="palette"
 			title={ __( 'Color palette', 'colorplate' ) }
 			className="colorplate-panel"
 		>
-			<PalettePicker
-				palettes={ named }
-				value={ named.find( ( palette ) => palette.id === chosen.id ) }
-				onChange={ pick }
-				onNew={ canEdit ? () => setDialog( { copy: '' } ) : null }
-				label={ __( 'Color palette', 'colorplate' ) }
-				named={ sprintf(
-					/* translators: %s: The name of the chosen palette, such as Evening. The button opens the list of palettes. */
-					__( 'Color palette: %s', 'colorplate' ),
-					named.find( ( palette ) => palette.id === chosen.id ).title
-				) }
-			/>
-			<p className="colorplate-help components-base-control__help">
-				{ chosen.id
-					? __(
-							'Used on this page’s own view. The rest of the site keeps its colors.',
-							'colorplate'
-						)
-					: __(
-							'This page has the site’s colors. Choose a palette to give it its own.',
-							'colorplate'
-						) }
-			</p>
-			{ canEdit && [ 'custom', 'theme' ].includes( chosen.kind ) && (
-				<HStack
-					justify="flex-start"
-					className="colorplate-panel__actions"
-				>
-					<Button
-						variant="secondary"
-						size="compact"
-						onClick={ () =>
-							setDialog(
-								chosen.kind === 'custom'
-									? { edit: chosen.id }
-									: { copy: chosen.id }
-							)
-						}
-					>
-						{ chosen.kind === 'custom'
-							? /* translators: Button that opens the chosen palette for editing. */
-								__( 'Edit palette', 'colorplate' )
-							: /* translators: Button that makes a copy of the chosen theme palette and opens it for editing. */
-								__( 'Edit a copy', 'colorplate' ) }
-					</Button>
-				</HStack>
-			) }
-			{ chosen.kind === 'lamplighter' && (
-				<p className="colorplate-help components-base-control__help">
-					{ __(
-						'This palette is edited in Lamplighter, in the settings of its toggle.',
-						'colorplate'
+			<VStack spacing={ 4 }>
+				<VStack spacing={ 2 } className="colorplate-picker">
+					{ second && (
+						<BaseControl.VisualLabel>
+							{ firstLabels.label }
+						</BaseControl.VisualLabel>
 					) }
-				</p>
-			) }
-			{ pairing && (
-				<SecondPalette
-					palettes={ palettes }
-					first={ chosen }
-					second={ second }
-					onChange={ pickSecond }
-					shown={ showSecond && !! second }
-					onShow={ setShowSecond }
-				/>
-			) }
+					<PalettePicker
+						palettes={ named }
+						value={ chosenNamed }
+						onChange={ pick }
+						onNew={
+							canEdit ? () => setDialog( { copy: '' } ) : null
+						}
+						label={ firstLabels.label }
+						named={ firstLabels.named }
+					/>
+					{ firstHelp && (
+						<p className="colorplate-help components-base-control__help">
+							{ firstHelp }
+						</p>
+					) }
+					{ chosen.kind === 'lamplighter' && (
+						<p className="colorplate-help components-base-control__help">
+							{ __(
+								'This palette is edited in Lamplighter, in the settings of its toggle.',
+								'colorplate'
+							) }
+						</p>
+					) }
+					{ canEdit &&
+						[ 'custom', 'theme' ].includes( chosen.kind ) && (
+							<HStack justify="flex-start">
+								<Button
+									variant="secondary"
+									size="compact"
+									onClick={ () =>
+										setDialog(
+											chosen.kind === 'custom'
+												? { edit: chosen.id }
+												: { copy: chosen.id }
+										)
+									}
+								>
+									{ chosen.kind === 'custom'
+										? /* translators: Button that opens the chosen palette for editing. */
+											__( 'Edit palette', 'colorplate' )
+										: /* translators: Button that makes a copy of the chosen theme palette and opens it for editing. */
+											__( 'Edit a copy', 'colorplate' ) }
+								</Button>
+							</HStack>
+						) }
+				</VStack>
+				{ pairing && (
+					<SecondPalette
+						palettes={ palettes }
+						first={ chosen }
+						second={ second }
+						onChange={ pickSecond }
+					/>
+				) }
+				{ second && (
+					<ToggleGroupControl
+						label={
+							/* translators: Label of a control that picks which of a page's two palettes the editor shows. */
+							__( 'Show in the editor', 'colorplate' )
+						}
+						value={ showSecond ? 'second' : 'first' }
+						onChange={ ( value ) =>
+							setShowSecond( value === 'second' )
+						}
+						isBlock
+						__next40pxDefaultSize
+						__nextHasNoMarginBottom
+					>
+						<ToggleGroupControlOption
+							value="first"
+							label={
+								chosen.dark
+									? _x( 'Dark', 'palette mode', 'colorplate' )
+									: _x(
+											'Light',
+											'palette mode',
+											'colorplate'
+										)
+							}
+						/>
+						<ToggleGroupControlOption
+							value="second"
+							label={
+								chosen.dark
+									? _x(
+											'Light',
+											'palette mode',
+											'colorplate'
+										)
+									: _x( 'Dark', 'palette mode', 'colorplate' )
+							}
+						/>
+					</ToggleGroupControl>
+				) }
+			</VStack>
 			{ dialog && (
 				<Library
 					palettes={ palettes }

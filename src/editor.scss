@@ -43,21 +43,15 @@
 }
 
 .colorplate-help {
-	margin: 8px 0 0;
+	margin: 0;
 }
 
-.colorplate-panel__actions {
-	margin-top: 12px;
+// A picker with its label, help text and button: the stack sets the gaps, so
+// the label's own bottom margin would double the one under it.
+.colorplate-picker .components-base-control__label {
+	margin-bottom: 0;
 }
 
-// The second palette, under the first and its help text.
-.colorplate-second {
-	margin-top: 16px;
-
-	.colorplate-help {
-		margin-top: 0;
-	}
-}
 
 .colorplate-group {
 	min-width: 0;
