@@ -55,6 +55,28 @@ function colorplate_remove_colors( $data ) {
 }
 
 /**
+ * Returns a copy of theme.json data with its keys sorted at every level, so
+ * two palettes with the same values compare as equal whatever order WordPress
+ * gave their keys in (Twenty Twenty-Five's Evening and Afternoon come once as
+ * a full style variation and once as a color variation, with the same colors
+ * in a different order). Lists, such as the colors of a palette, keep their
+ * order, since it changes what a palette is.
+ *
+ * @param mixed $data Theme.json data, or a value in it.
+ * @return mixed
+ */
+function colorplate_sort_keys( $data ) {
+	if ( ! is_array( $data ) ) {
+		return $data;
+	}
+	$data = array_map( 'colorplate_sort_keys', $data );
+	if ( array_keys( $data ) !== range( 0, count( $data ) - 1 ) ) {
+		ksort( $data, SORT_STRING );
+	}
+	return $data;
+}
+
+/**
  * Reads a transient that has an expiry, with one database query for its two
  * rows where WordPress would make two.
  *
@@ -132,6 +154,7 @@ function colorplate_get_palettes() {
  */
 function colorplate_read_palettes() {
 	$palettes = array();
+	$seen     = array();
 	$theme    = WP_Theme_JSON_Resolver::get_theme_data( array(), array( 'with_supports' => false ) )->get_raw_data();
 	$theme    = array(
 		'slug'  => 'default',
@@ -163,9 +186,13 @@ function colorplate_read_palettes() {
 			}
 		}
 		$data += array( 'version' => $variation['version'] ?? 3 );
-		if ( empty( $data['settings']['color']['palette'] ) || in_array( $data, array_column( $palettes, 'data' ), true ) ) {
+		// The same colors as a palette already listed, in any key order, is that palette.
+		$sorted = colorplate_sort_keys( $data );
+		if ( empty( $data['settings']['color']['palette'] ) || in_array( $sorted, $seen, true ) ) {
 			continue;
 		}
+		$seen[] = $sorted;
+
 		$slug = sanitize_title( $variation['slug'] ?? $variation['title'] );
 		// Titles in other scripts give slugs the setting can't hold.
 		if ( '' === $slug || sanitize_key( $slug ) !== $slug ) {
