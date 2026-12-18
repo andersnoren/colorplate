@@ -31,6 +31,7 @@ import {
 import {
 	chevronLeft,
 	chevronRight,
+	close as closeIcon,
 	moreVertical,
 	plus,
 } from '@wordpress/icons';
@@ -121,10 +122,12 @@ export default function Library( {
 	// A question to answer before something is thrown away or deleted.
 	const [ asking, setAsking ] = useState( null );
 
-	const changed =
+	// Whether the name or a color was changed here, which closing or going
+	// back would lose. A new palette can be saved as it is; an existing one
+	// only once something was changed.
+	const edited =
 		!! draft &&
-		( ! draft.id ||
-			draft.name !== opened.name ||
+		( draft.name !== opened.name ||
 			slots.some(
 				( color ) =>
 					! same(
@@ -132,6 +135,7 @@ export default function Library( {
 						opened.colors[ color.slug ]
 					)
 			) );
+	const canSave = !! draft && ( ! draft.id || edited );
 
 	// How many pages use each palette, asked for when the dialog opens.
 	useEffect( () => {
@@ -163,7 +167,7 @@ export default function Library( {
 	};
 	// Opens another palette, after asking if changes would be lost.
 	const leaveFor = ( next ) => {
-		if ( ! changed ) {
+		if ( ! edited ) {
 			open( next );
 			return;
 		}
@@ -175,7 +179,7 @@ export default function Library( {
 		} );
 	};
 	const close = () => {
-		if ( ! changed ) {
+		if ( ! edited ) {
 			onClose();
 			return;
 		}
@@ -310,6 +314,37 @@ export default function Library( {
 			onRequestClose={ close }
 			size="small"
 			className="colorplate-library"
+			// With changes that closing would lose, the dialog asks first.
+			// Its own close button, Escape and a click outside would play
+			// the closing animation before that, so they are replaced or
+			// turned off until the changes are saved or discarded.
+			isDismissible={ ! edited }
+			shouldCloseOnEsc={ ! edited }
+			shouldCloseOnClickOutside={ ! edited }
+			onKeyDown={ ( event ) => {
+				if (
+					edited &&
+					! asking &&
+					event.key === 'Escape' &&
+					! event.defaultPrevented
+				) {
+					event.preventDefault();
+					close();
+				}
+			} }
+			headerActions={
+				edited && (
+					<Button
+						icon={ closeIcon }
+						size="compact"
+						label={
+							/* translators: Button that closes the dialog. */
+							__( 'Close', 'colorplate' )
+						}
+						onClick={ close }
+					/>
+				)
+			}
 		>
 			{ ! draft && (
 				<VStack spacing={ 4 } ref={ view }>
@@ -517,7 +552,7 @@ export default function Library( {
 						<Button
 							variant="primary"
 							isBusy={ busy }
-							disabled={ busy || ! changed }
+							disabled={ busy || ! canSave }
 							accessibleWhenDisabled
 							onClick={ save }
 							__next40pxDefaultSize
