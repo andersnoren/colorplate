@@ -519,15 +519,18 @@ export default function Panel() {
 		}
 		const messages = {
 			/* translators: %s: The name of a palette, such as Dusk. */
-			one: __( '%s is now this page’s palette.', 'colorplate' ),
+			one: __(
+				'%s is now this page’s palette. Save the page to keep it.',
+				'colorplate'
+			),
 			/* translators: %s: The name of a palette, such as Dusk. */
 			dark: __(
-				'%s is now this page’s dark mode palette.',
+				'%s is now this page’s dark mode palette. Save the page to keep it.',
 				'colorplate'
 			),
 			/* translators: %s: The name of a palette, such as Dusk. */
 			light: __(
-				'%s is now this page’s light mode palette.',
+				'%s is now this page’s light mode palette. Save the page to keep it.',
 				'colorplate'
 			),
 		};
