@@ -22,7 +22,7 @@ A color plate was a page printed in color and bound into a book of black and whi
 - **The whole page.** The header, the footer and every block, pattern and template part on the page follow the palette.
 - **A palette for dark mode, too.** Give a page a second palette, and visitors whose device is set to dark mode see that one instead (or light mode, when the page’s palette is dark).
 - **Light and fast.** No script on the front end. On Twenty Twenty-Five, a page with a palette gets under 100 bytes more (a theme-color tag and one line of CSS) and takes about 1.5 ms and two small database queries more to build on the server. Pages without a palette cost nothing.
-- **Works with page caches.** The colors are part of the page, so a cached page shows them. When you change a palette, Colorplate clears the caches of common caching plugins and hosts.
+- **Works with page caches.** The colors are part of the page, so a cached page shows them. When you change a palette, Colorplate asks common caching plugins and hosts to clear their caches.
 - **Saved with the page.** Previews show the palette before you publish, revisions keep it, and undo works.
 - **Form controls and scrollbars follow.** The browser is told when a palette is dark, so its own controls match, and the browser’s theme color follows the page.
 
@@ -122,7 +122,7 @@ A selector is wrapped in `:where()`, so the rules weigh what they weigh in WordP
 
 ### Caching
 
-When a palette is changed or deleted, Colorplate clears the page caches of common caching plugins and hosts: WP Super Cache, W3 Total Cache, WP Rocket, LiteSpeed Cache, WP Fastest Cache, WP-Optimize, Autoptimize, Cache Enabler, Breeze, Hummingbird, SpeedyCache, Jetpack Boost, Nginx Helper, SiteGround, WP Engine, Kinsta, GoDaddy, Bluehost, Pantheon and WordPress.com.
+When a palette is changed or deleted, Colorplate calls the cache-clearing function of each of these caching plugins and hosts that is active: WP Super Cache, W3 Total Cache, WP Rocket, LiteSpeed Cache, WP Fastest Cache, WP-Optimize, Autoptimize, Cache Enabler, Breeze, Hummingbird, SpeedyCache, Jetpack Boost, Nginx Helper, SiteGround, WP Engine, Kinsta, GoDaddy, Bluehost, Pantheon and WordPress.com. Tested with WP Super Cache; the others weren’t tested. If a page still shows its old colors, clear the cache by hand.
 
 Hosts and other caches can clear theirs on the `colorplate_clear_caches` action:
 
