@@ -40,7 +40,7 @@ It works with block themes. Colorplate offers the theme’s color variations (un
 </p>
 
 - **Palette** lists Default (the site’s colors), then the theme’s palettes, light and dark ones in separate groups, then Your palettes. The menu ends with Edit palette or Edit a copy for the chosen palette, and New palette.
-- **Add a dark mode palette** (or a light mode one, when the page’s palette is dark) shows a second picker. With two palettes set, the pickers are labeled Dark mode palette and Light mode palette, and **Show in the editor** chooses which of the two the editor shows. It isn’t saved.
+- **Add a dark mode palette** (or a light mode one, when the page’s palette is dark) shows a second picker. With two palettes set, the pickers are labeled Dark mode palette and Light mode palette, and **Show in the editor** chooses which of the two the editor shows. That choice isn’t saved.
 - Picking a palette is an edit to the page: it’s saved with the page, shown in previews, kept in revisions, and undo works.
 
 Anyone who can edit a page can pick its palette. Making and changing palettes is for users who can edit the site’s styles (`edit_theme_options`, administrators by default), since one palette can be used on many pages. Other users see the palettes and none of the editing controls.
