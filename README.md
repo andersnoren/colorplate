@@ -9,7 +9,7 @@ Give any page or post its own color palette, from your block theme’s palettes 
 
 One page, its own colors.
 
-A launch page in your product’s colors, an essay that reads better after dark, a landing page that stands apart from the blog: Colorplate lets you give any page or post its own color palette, picked in the editor. The whole page follows, header and footer included, while the rest of the site keeps its colors.
+A launch page in your product’s colors, an essay that reads better after dark, a landing page that stands apart from the blog: Colorplate lets you give any page or post its own color palette, picked in the editor. The whole page follows, header and footer included, while the rest of the site keeps its colors. Without it, a block theme’s palette applies to the whole site, and different colors on different pages take custom CSS or a template for each one.
 
 The palettes are your block theme’s own, the same ones you find under Styles › Colors in the Site Editor, so the page looks the way the theme’s designer meant it to in those colors. Only the colors change. Your fonts, spacing and layout stay as they are. If your theme has no palette you like, or none at all, make your own in a few clicks.
 
