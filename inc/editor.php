@@ -209,10 +209,9 @@ function colorplate_get_pair_data() {
 	} elseif ( file_exists( WP_PLUGIN_DIR . '/lamplighter/lamplighter.php' ) ) {
 		$state = 'installed';
 		$link  = current_user_can( 'activate_plugins' ) ? admin_url( 'plugins.php' ) : '';
-	} elseif ( current_user_can( 'install_plugins' ) ) {
-		// The plugin installer, with Lamplighter searched for.
-		$link = admin_url( 'plugin-install.php?s=lamplighter&tab=search&type=term' );
 	}
+	// No link to the plugin installer while Lamplighter isn't on
+	// WordPress.org yet: its search would find nothing.
 	return array(
 		'lamplighter' => $state,
 		'link'        => $link,

@@ -284,8 +284,6 @@ function lamplighterText() {
 		),
 		/* translators: Link to the Plugins screen. Lamplighter is the name of a plugin; keep it as it is. */
 		activate: __( 'Activate Lamplighter', 'colorplate' ),
-		/* translators: Link to the plugin installer. Lamplighter is the name of a plugin; keep it as it is. */
-		install: __( 'Install Lamplighter', 'colorplate' ),
 	};
 }
 
@@ -838,9 +836,7 @@ export default function Panel() {
 					<p className="colorplate-help components-base-control__help">
 						{ lamplighterText().line }{ ' ' }
 						<ExternalLink href={ pair.link }>
-							{ pair.lamplighter === 'installed'
-								? lamplighterText().activate
-								: lamplighterText().install }
+							{ lamplighterText().activate }
 						</ExternalLink>
 					</p>
 				) }
