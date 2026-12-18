@@ -25,6 +25,52 @@
 	white-space: nowrap;
 }
 
+// In the menus a long name wraps, to two lines at most, so it can be read.
+// The item grows with it; the stripes stay at the first line's height.
+.colorplate-dropdown__content .colorplate-item__title,
+.colorplate-start-menu .colorplate-item__title {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	white-space: normal;
+	overflow-wrap: anywhere;
+	text-align: start;
+	line-height: 1.4;
+	// All the room the item has beside the stripes.
+	flex: 1 1 0;
+	min-width: 0;
+}
+
+.colorplate-dropdown__content .components-menu-item__item,
+.colorplate-start-menu .components-menu-item__item {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+// Core keeps 48px at the end of a choice for its 24px check mark, as
+// padding when there is none and as the mark's margin when there is. 32px is
+// enough, and gives a name more room.
+.colorplate-dropdown__content .components-menu-item__button.components-menu-items-choice.components-button {
+
+	.components-menu-item__item {
+		padding-right: 0;
+	}
+
+	.components-menu-item__item:only-child {
+		padding-right: 32px;
+	}
+
+	> svg {
+		margin-left: 8px;
+	}
+}
+
+
+.colorplate-dropdown__content .components-menu-items-choice,
+.colorplate-start-menu .components-dropdown-menu__menu .components-menu-item__button.components-menu-items-choice.components-button {
+	height: auto;
+}
+
 .colorplate-dropdown {
 	display: block;
 }

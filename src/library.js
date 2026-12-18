@@ -311,7 +311,9 @@ export default function Library( {
 		>
 			<HStack justify="flex-start">
 				<Swatches palette={ palette } />
-				<span className="colorplate-item__title">{ text }</span>
+				<span className="colorplate-item__title" title={ text }>
+					{ text }
+				</span>
 			</HStack>
 		</MenuItem>
 	);

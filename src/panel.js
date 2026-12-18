@@ -138,7 +138,10 @@ function PalettePicker( {
 		>
 			<HStack justify="flex-start">
 				<Swatches palette={ palette } />
-				<span className="colorplate-item__title">
+				<span
+					className="colorplate-item__title"
+					title={ palette.title }
+				>
 					{ palette.title }
 				</span>
 			</HStack>
