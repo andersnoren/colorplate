@@ -63,7 +63,7 @@ label:(0,r.__)("Light mode palette","colorplate"),named:(0,r.sprintf)(/* transla
 /* translators: Lamplighter is the name of a plugin; keep it as it is. */
 note:(0,r.__)("This palette is edited in Lamplighter, in the settings of its toggle.","colorplate"),
 /* translators: Lamplighter and Colorplate are the names of plugins; keep them as they are. */
-line:(0,r.__)("Lamplighter, a free plugin by the maker of Colorplate, adds a toggle that lets visitors switch between the two.","colorplate"),
+line:(0,r.__)("Lamplighter, a free plugin by the maker of Colorplate, lets visitors switch between the two with a toggle.","colorplate"),
 /* translators: Link to the Plugins screen. Lamplighter is the name of a plugin; keep it as it is. */
 activate:(0,r.__)("Activate Lamplighter","colorplate"),
 /* translators: Link to the plugin installer. Lamplighter is the name of a plugin; keep it as it is. */

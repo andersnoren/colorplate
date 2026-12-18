@@ -283,7 +283,7 @@ function lamplighterText() {
 		),
 		/* translators: Lamplighter and Colorplate are the names of plugins; keep them as they are. */
 		line: __(
-			'Lamplighter, a free plugin by the maker of Colorplate, adds a toggle that lets visitors switch between the two.',
+			'Lamplighter, a free plugin by the maker of Colorplate, lets visitors switch between the two with a toggle.',
 			'colorplate'
 		),
 		/* translators: Link to the Plugins screen. Lamplighter is the name of a plugin; keep it as it is. */
