@@ -25,7 +25,7 @@ A colorplate is a page printed in color and bound in among a book’s black-and-
 * **Your theme’s palettes.** Open the page’s settings in the editor and pick a palette under Color palette. The editor shows the page in its new colors right away.
 * **Or your own.** Make a palette from your site’s colors or as a copy of any palette you already have, and change any of its colors. Your palettes are kept in a library and can be used on as many pages as you like.
 * **The whole page.** The header, the footer and every block, pattern and template part on the page follow the palette, wherever they use the theme’s colors.
-* **A palette for dark mode, too.** Give a page a second palette, and visitors whose device is set to dark mode see that one instead (or light mode, when the page’s palette is dark).
+* **A palette for dark mode, too.** Give a page a second palette for the opposite mode, and visitors see whichever matches their device’s light or dark setting.
 * **Light and fast.** No script on the front end. On Twenty Twenty-Five, a page with a palette gets under 100 bytes more (a theme-color tag and one line of CSS) and takes about 1.5 ms and two small database queries more to build on the server. Pages without a palette cost nothing.
 * **Works with page caches.** The colors are part of the page, so a cached page shows them. When you change a palette, Colorplate asks common caching plugins and hosts to clear their caches.
 
