@@ -286,10 +286,10 @@ function lamplighterText() {
 			'Lamplighter, a free plugin by the maker of Colorplate, lets visitors switch between the two with a toggle.',
 			'colorplate'
 		),
-		/* translators: Link to the Plugins screen. Lamplighter is the name of a plugin; keep it as it is. */
-		activate: __( 'Activate Lamplighter', 'colorplate' ),
-		/* translators: Link to the plugin installer. Lamplighter is the name of a plugin; keep it as it is. */
-		install: __( 'Install Lamplighter', 'colorplate' ),
+		/* translators: Link to the Plugins screen, after a sentence about the Lamplighter plugin. "It" is Lamplighter. */
+		activate: __( 'Activate it', 'colorplate' ),
+		/* translators: Link to the plugin installer, after a sentence about the Lamplighter plugin. "It" is Lamplighter. */
+		install: __( 'Install it', 'colorplate' ),
 	};
 }
 
