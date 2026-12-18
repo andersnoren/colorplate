@@ -50,6 +50,15 @@
 	margin-top: 12px;
 }
 
+// The second palette, under the first and its help text.
+.colorplate-second {
+	margin-top: 16px;
+
+	.colorplate-help {
+		margin-top: 0;
+	}
+}
+
 .colorplate-group {
 	min-width: 0;
 }

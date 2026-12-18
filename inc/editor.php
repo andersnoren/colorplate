@@ -221,6 +221,8 @@ function colorplate_enqueue_editor() {
 		'colors'    => colorplate_get_site_colors(),
 		'fixed'     => colorplate_fixed_colors(),
 		'canEdit'   => current_user_can( 'edit_theme_options' ),
+		// Whether Lamplighter is active, for the second palette.
+		'pairing'   => function_exists( 'lamplighter_get_config' ),
 	);
 	// The preview of the palette this post has now, so the canvas doesn't
 	// start in the site's colors.

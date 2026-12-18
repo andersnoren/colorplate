@@ -250,9 +250,7 @@ function colorplate_get_palette( $id ) {
 	if ( 'custom' === $kind ) {
 		$own = colorplate_get_library()[ $key ] ?? null;
 	} elseif ( 'lamplighter:own' === $id && function_exists( 'lamplighter_get_config' ) ) {
-		// Lamplighter's own custom palette, as it stores it. Edited there.
-		$own = get_option( 'lamplighter' )['own'][ get_stylesheet() ] ?? null;
-		$own = is_array( $own ) && ! empty( $own['colors'] ) ? colorplate_sanitize_palette( array( 'name' => __( 'Lamplighter’s custom palette', 'colorplate' ) ) + $own ) : null;
+		$own = colorplate_get_lamplighter_own();
 	}
 	if ( ! $own ) {
 		return null;

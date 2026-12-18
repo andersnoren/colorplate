@@ -13,15 +13,18 @@ import {
 // editor. Recheck them on each release.
 /* eslint-disable @wordpress/no-unsafe-wp-apis */
 import {
+	BaseControl,
 	Button,
 	Dropdown,
 	FlexItem,
+	ToggleControl,
 	MenuGroup,
 	MenuItem,
 	NavigableMenu,
 	__experimentalHStack as HStack,
 	__experimentalItem as Item,
 	__experimentalItemGroup as ItemGroup,
+	__experimentalVStack as VStack,
 } from '@wordpress/components';
 /* eslint-enable @wordpress/no-unsafe-wp-apis */
 import { check } from '@wordpress/icons';
@@ -40,6 +43,9 @@ import { forgetPreview, usePreview } from './preview';
  * @param {Object} props.palette A palette, with its colors by slug.
  */
 export function Swatches( { palette } ) {
+	if ( ! Object.keys( palette.values ?? {} ).length ) {
+		return null;
+	}
 	return (
 		<span className="colorplate-swatches" aria-hidden="true">
 			{ Object.values( palette.values )
@@ -61,8 +67,10 @@ export function Swatches( { palette } ) {
  * @param {Object}               props.value    The chosen palette.
  * @param {(id: string) => void} props.onChange Called with a palette's id.
  * @param {(() => void)|null}    props.onNew    Starts a new palette (null: not offered).
+ * @param {string}               props.label    What is picked, for the menu's name.
+ * @param {string}               props.named    The same with the chosen palette's name, for the row's.
  */
-function PalettePicker( { palettes, value, onChange, onNew } ) {
+function PalettePicker( { palettes, value, onChange, onNew, label, named } ) {
 	const site = palettes[ 0 ];
 	const themes = palettes.filter( ( palette ) => palette.kind === 'theme' );
 	const groups = [
@@ -118,11 +126,7 @@ function PalettePicker( { palettes, value, onChange, onNew } ) {
 						onClick={ onToggle }
 						aria-expanded={ isOpen }
 						aria-haspopup="menu"
-						aria-label={ sprintf(
-							/* translators: %s: The name of the chosen palette, such as Evening. The button opens the list of palettes. */
-							__( 'Color palette: %s', 'colorplate' ),
-							value.title
-						) }
+						aria-label={ named }
 					>
 						<HStack justify="flex-start">
 							<Swatches palette={ value } />
@@ -139,7 +143,7 @@ function PalettePicker( { palettes, value, onChange, onNew } ) {
 			renderContent={ ( { onClose } ) => (
 				<NavigableMenu
 					role="menu"
-					aria-label={ __( 'Color palette', 'colorplate' ) }
+					aria-label={ label }
 					className="colorplate-dropdown__content"
 				>
 					<MenuGroup>{ renderItem( site, onClose ) }</MenuGroup>
@@ -172,6 +176,101 @@ function PalettePicker( { palettes, value, onChange, onNew } ) {
 }
 
 /**
+ * The second palette, with Lamplighter active: the one its toggle switches
+ * to on this page. Named for the mode it is for, the opposite of the page's
+ * first palette (or of the site's colors, when the page has none).
+ *
+ * @param {Object}                  props
+ * @param {Object[]}                props.palettes Every palette, the site's colors first.
+ * @param {Object}                  props.first    The page's palette, or the site's colors.
+ * @param {Object|null}             props.second   The second palette, if set.
+ * @param {(id: string) => void}    props.onChange Called with a palette's id, '' for none.
+ * @param {boolean}                 props.shown    Whether the canvas shows the second palette.
+ * @param {(show: boolean) => void} props.onShow   Shows the second palette in the canvas, or the first again.
+ */
+function SecondPalette( { palettes, first, second, onChange, shown, onShow } ) {
+	const forDark = ! first.dark;
+	const none = {
+		...palettes[ 0 ],
+		values: {},
+		/* translators: The choice of no second palette for a page. */
+		title: _x( 'None', 'no second palette', 'colorplate' ),
+	};
+	const choices = [
+		none,
+		...palettes.slice( 1 ).filter(
+			( palette ) =>
+				palette.id !== first.id &&
+				// The site's own colors under another name: a choice only
+				// when the page's first palette is another one.
+				( ! palette.same || first.id !== '' )
+		),
+	];
+	const value = second ?? none;
+	const label = forDark
+		? /* translators: Label of the palette a page has in dark mode. */
+			__( 'Dark mode palette', 'colorplate' )
+		: /* translators: Label of the palette a page has in light mode. */
+			__( 'Light mode palette', 'colorplate' );
+	let help;
+	if ( second ) {
+		help = __(
+			'Lamplighter’s toggle switches between the two palettes on this page.',
+			'colorplate'
+		);
+	} else if ( first.id ) {
+		help = __(
+			'Without one, this page keeps its palette and Lamplighter’s toggle isn’t shown on it.',
+			'colorplate'
+		);
+	} else {
+		help = __(
+			'Without one, Lamplighter’s toggle switches this page as the rest of the site.',
+			'colorplate'
+		);
+	}
+	return (
+		<VStack spacing={ 2 } className="colorplate-second">
+			<BaseControl.VisualLabel>{ label }</BaseControl.VisualLabel>
+			<PalettePicker
+				palettes={ choices }
+				value={ value }
+				onChange={ onChange }
+				onNew={ null }
+				label={ label }
+				named={
+					forDark
+						? sprintf(
+								/* translators: %s: The name of the chosen palette, such as Evening, or None. The button opens the list of palettes. */
+								__( 'Dark mode palette: %s', 'colorplate' ),
+								value.title
+							)
+						: sprintf(
+								/* translators: %s: The name of the chosen palette, such as Sunrise, or None. The button opens the list of palettes. */
+								__( 'Light mode palette: %s', 'colorplate' ),
+								value.title
+							)
+				}
+			/>
+			<p className="colorplate-help components-base-control__help">
+				{ help }
+			</p>
+			{ second && (
+				<ToggleControl
+					label={
+						/* translators: Label of a switch that shows the page's second palette in the editor instead of its first. */
+						__( 'Show this palette in the editor', 'colorplate' )
+					}
+					checked={ shown }
+					onChange={ onShow }
+					__nextHasNoMarginBottom
+				/>
+			) }
+		</VStack>
+	);
+}
+
+/**
  * The panel. It also shows the page's palette in the canvas, for everyone
  * editing the page, whether they can change it or not.
  */
@@ -186,7 +285,11 @@ export default function Panel() {
 		};
 	}, [] );
 	const { editPost } = useDispatch( editorStore );
-	const { postTypes = [], canEdit = false } = window.colorplateEditor ?? {};
+	const {
+		postTypes = [],
+		canEdit = false,
+		pairing = false,
+	} = window.colorplateEditor ?? {};
 	// The palettes, as PHP gave them and as the dialog changes them.
 	const [ palettes, setPalettes ] = useState(
 		() => window.colorplateEditor?.palettes ?? []
@@ -197,6 +300,8 @@ export default function Panel() {
 	// that goes up when saved palettes have to be asked for again.
 	const [ editing, setEditing ] = useState( null );
 	const [ version, setVersion ] = useState( 0 );
+	// Whether the canvas shows the page's second palette. Not saved.
+	const [ showSecond, setShowSecond ] = useState( false );
 
 	const supported = postTypes.includes( postType ) && !! saved;
 	// A palette that is gone (another theme's, deleted, or removed in a theme
@@ -206,8 +311,18 @@ export default function Panel() {
 		( supported &&
 			palettes.find( ( palette ) => palette.id === choice?.palette ) ) ||
 		palettes[ 0 ];
+	// The second palette, for the other mode with Lamplighter's toggle. One
+	// that is gone, or the same as the first, counts as none.
+	const second =
+		( supported &&
+			pairing &&
+			choice?.second &&
+			choice.second !== chosen?.id &&
+			palettes.find( ( palette ) => palette.id === choice.second ) ) ||
+		null;
+	const shown = showSecond && second ? second : chosen;
 	usePreview(
-		editing ? editing.id : ( chosen?.id ?? '' ),
+		editing ? editing.id : ( shown?.id ?? '' ),
 		postId,
 		editing ? editing.colors : null,
 		version
@@ -219,6 +334,13 @@ export default function Panel() {
 			} ),
 		[ editPost, choice?.second ]
 	);
+	const pickSecond = ( id ) => {
+		// The canvas goes back to the first palette with the next second one.
+		setShowSecond( false );
+		editPost( {
+			colorplate: { palette: choice?.palette ?? '', second: id },
+		} );
+	};
 
 	if ( ! supported || saved.can_pick === false || ! chosen ) {
 		return null;
@@ -248,6 +370,12 @@ export default function Panel() {
 				value={ named.find( ( palette ) => palette.id === chosen.id ) }
 				onChange={ pick }
 				onNew={ canEdit ? () => setDialog( { copy: '' } ) : null }
+				label={ __( 'Color palette', 'colorplate' ) }
+				named={ sprintf(
+					/* translators: %s: The name of the chosen palette, such as Evening. The button opens the list of palettes. */
+					__( 'Color palette: %s', 'colorplate' ),
+					named.find( ( palette ) => palette.id === chosen.id ).title
+				) }
 			/>
 			<p className="colorplate-help components-base-control__help">
 				{ chosen.id
@@ -291,6 +419,16 @@ export default function Panel() {
 						'colorplate'
 					) }
 				</p>
+			) }
+			{ pairing && (
+				<SecondPalette
+					palettes={ palettes }
+					first={ chosen }
+					second={ second }
+					onChange={ pickSecond }
+					shown={ showSecond && !! second }
+					onShow={ setShowSecond }
+				/>
 			) }
 			{ dialog && (
 				<Library
