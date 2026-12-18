@@ -208,6 +208,55 @@ function modeLabels( dark, title ) {
 }
 
 /**
+ * The note under Lamplighter's own palette, which is edited there.
+ */
+function LamplighterNote() {
+	return (
+		<p className="colorplate-help components-base-control__help">
+			{ __(
+				'This palette is edited in Lamplighter, in the settings of its toggle.',
+				'colorplate'
+			) }
+		</p>
+	);
+}
+
+/**
+ * The button under a picker that opens its palette in the dialog: a custom
+ * palette itself, a theme palette as a copy. None for other choices.
+ *
+ * @param {Object}                  props
+ * @param {?Object}                 props.palette The chosen palette.
+ * @param {(start: Object) => void} props.onEdit  Opens the dialog at a starting point.
+ */
+function EditButton( { palette, onEdit } ) {
+	if ( ! [ 'custom', 'theme' ].includes( palette?.kind ) ) {
+		return null;
+	}
+	return (
+		<HStack justify="flex-start">
+			<Button
+				variant="secondary"
+				size="compact"
+				onClick={ () =>
+					onEdit(
+						palette.kind === 'custom'
+							? { edit: palette.id }
+							: { copy: palette.id }
+					)
+				}
+			>
+				{ palette.kind === 'custom'
+					? /* translators: Button that opens the chosen palette for editing. */
+						__( 'Edit palette', 'colorplate' )
+					: /* translators: Button that makes a copy of the chosen theme palette and opens it for editing. */
+						__( 'Edit a copy', 'colorplate' ) }
+			</Button>
+		</HStack>
+	);
+}
+
+/**
  * The help text under the second palette: what shows it to visitors.
  *
  * @param {Object}  pair    How a second palette is shown on this site, from PHP.
@@ -266,15 +315,26 @@ function secondHelp( pair, forDark, isSet, first ) {
  * mode it is for, the opposite of the page's first palette (or of the site's
  * colors, when the page has none).
  *
- * @param {Object}               props
- * @param {Object[]}             props.palettes Every palette, the site's colors first.
- * @param {Object}               props.first    The page's palette, or the site's colors.
- * @param {Object|null}          props.second   The second palette, if set.
- * @param {(id: string) => void} props.onChange Called with a palette's id, '' for none.
- * @param {Object}               props.pair     How a second palette is shown on this site, from PHP.
- * @param {boolean}              props.focus    Whether to move focus to the picker when it appears.
+ * @param {Object}                         props
+ * @param {Object[]}                       props.palettes Every palette, the site's colors first.
+ * @param {Object}                         props.first    The page's palette, or the site's colors.
+ * @param {Object|null}                    props.second   The second palette, if set.
+ * @param {(id: string) => void}           props.onChange Called with a palette's id, '' for none.
+ * @param {(() => void)|null}              props.onNew    Starts a new palette (null: not offered).
+ * @param {((start: Object) => void)|null} props.onEdit   Opens the dialog at a starting point (null: not offered).
+ * @param {Object}                         props.pair     How a second palette is shown on this site, from PHP.
+ * @param {boolean}                        props.focus    Whether to move focus to the picker when it appears.
  */
-function SecondPalette( { palettes, first, second, onChange, pair, focus } ) {
+function SecondPalette( {
+	palettes,
+	first,
+	second,
+	onChange,
+	onNew,
+	onEdit,
+	pair,
+	focus,
+} ) {
 	const wrapper = useRef();
 	useEffect( () => {
 		if ( focus ) {
@@ -306,13 +366,15 @@ function SecondPalette( { palettes, first, second, onChange, pair, focus } ) {
 				palettes={ choices }
 				value={ value }
 				onChange={ onChange }
-				onNew={ null }
+				onNew={ onNew }
 				label={ label }
 				named={ named }
 			/>
 			<p className="colorplate-help components-base-control__help">
 				{ secondHelp( pair, ! first.dark, !! second, !! first.id ) }
 			</p>
+			{ second?.kind === 'lamplighter' && <LamplighterNote /> }
+			{ onEdit && <EditButton palette={ second } onEdit={ onEdit } /> }
 		</VStack>
 	);
 }
@@ -391,6 +453,18 @@ export default function Panel() {
 		} );
 	};
 
+	// The dialog, opened from the second picker: a palette made there becomes
+	// the page's second, and the canvas shows the second palette afterwards.
+	const openSecond = ( start ) => {
+		setShowSecond( true );
+		setDialog( { ...start, second: true } );
+	};
+	// And from the first: the canvas shows the first palette afterwards.
+	const openFirst = ( start ) => {
+		setShowSecond( false );
+		setDialog( start );
+	};
+
 	if ( ! supported || saved.can_pick === false || ! chosen ) {
 		return null;
 	}
@@ -460,7 +534,7 @@ export default function Panel() {
 						value={ chosenNamed }
 						onChange={ pick }
 						onNew={
-							canEdit ? () => setDialog( { copy: '' } ) : null
+							canEdit ? () => openFirst( { copy: '' } ) : null
 						}
 						label={ firstLabels.label }
 						named={ firstLabels.named }
@@ -470,36 +544,10 @@ export default function Panel() {
 							{ firstHelp }
 						</p>
 					) }
-					{ chosen.kind === 'lamplighter' && (
-						<p className="colorplate-help components-base-control__help">
-							{ __(
-								'This palette is edited in Lamplighter, in the settings of its toggle.',
-								'colorplate'
-							) }
-						</p>
+					{ chosen.kind === 'lamplighter' && <LamplighterNote /> }
+					{ canEdit && (
+						<EditButton palette={ chosen } onEdit={ openFirst } />
 					) }
-					{ canEdit &&
-						[ 'custom', 'theme' ].includes( chosen.kind ) && (
-							<HStack justify="flex-start">
-								<Button
-									variant="secondary"
-									size="compact"
-									onClick={ () =>
-										setDialog(
-											chosen.kind === 'custom'
-												? { edit: chosen.id }
-												: { copy: chosen.id }
-										)
-									}
-								>
-									{ chosen.kind === 'custom'
-										? /* translators: Button that opens the chosen palette for editing. */
-											__( 'Edit palette', 'colorplate' )
-										: /* translators: Button that makes a copy of the chosen theme palette and opens it for editing. */
-											__( 'Edit a copy', 'colorplate' ) }
-								</Button>
-							</HStack>
-						) }
 				</VStack>
 				{ ( second || addSecond || pair.lamplighter === 'active' ) && (
 					<SecondPalette
@@ -507,6 +555,10 @@ export default function Panel() {
 						first={ chosen }
 						second={ second }
 						onChange={ pickSecond }
+						onNew={
+							canEdit ? () => openSecond( { copy: '' } ) : null
+						}
+						onEdit={ canEdit ? openSecond : null }
 						pair={ pair }
 						focus={ addSecond }
 					/>
@@ -590,7 +642,14 @@ export default function Panel() {
 					palettes={ palettes }
 					start={ dialog }
 					onChange={ setPalettes }
-					onCreated={ pick }
+					onCreated={ ( id ) => {
+						if ( dialog.second ) {
+							pickSecond( id );
+							setShowSecond( true );
+						} else {
+							pick( id );
+						}
+					} }
 					onSaved={ ( id ) => {
 						forgetPreview( id );
 						setVersion( ( count ) => count + 1 );
