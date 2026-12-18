@@ -266,15 +266,36 @@ function modeLabels( dark, title ) {
 }
 
 /**
+ * The panel's words about Lamplighter, by a short name.
+ *
+ * @return {Object} The strings.
+ */
+function lamplighterText() {
+	return {
+		/* translators: Lamplighter is the name of a plugin; keep it as it is. */
+		note: __(
+			'This palette is edited in Lamplighter, in the settings of its toggle.',
+			'colorplate'
+		),
+		/* translators: Lamplighter and Colorplate are the names of plugins; keep them as they are. */
+		line: __(
+			'Lamplighter, a free plugin by the maker of Colorplate, adds a toggle that lets visitors switch between the two.',
+			'colorplate'
+		),
+		/* translators: Link to the Plugins screen. Lamplighter is the name of a plugin; keep it as it is. */
+		activate: __( 'Activate Lamplighter', 'colorplate' ),
+		/* translators: Link to the plugin installer. Lamplighter is the name of a plugin; keep it as it is. */
+		install: __( 'Install Lamplighter', 'colorplate' ),
+	};
+}
+
+/**
  * The note under Lamplighter's own palette, which is edited there.
  */
 function LamplighterNote() {
 	return (
 		<p className="colorplate-help components-base-control__help">
-			{ __(
-				'This palette is edited in Lamplighter, in the settings of its toggle.',
-				'colorplate'
-			) }
+			{ lamplighterText().note }
 		</p>
 	);
 }
@@ -304,10 +325,12 @@ function editStart( palette ) {
 function sentences( post ) {
 	if ( post ) {
 		return {
+			/* translators: Lamplighter is the name of a plugin; keep it as it is. */
 			pairToggle: __(
 				'Lamplighter’s toggle switches between the two palettes on this post.',
 				'colorplate'
 			),
+			/* translators: Lamplighter is the name of a plugin; keep it as it is. */
 			toggleHidden: __(
 				'Without one, Lamplighter’s toggle is hidden on this post.',
 				'colorplate'
@@ -354,10 +377,12 @@ function sentences( post ) {
 		};
 	}
 	return {
+		/* translators: Lamplighter is the name of a plugin; keep it as it is. */
 		pairToggle: __(
 			'Lamplighter’s toggle switches between the two palettes on this page.',
 			'colorplate'
 		),
+		/* translators: Lamplighter is the name of a plugin; keep it as it is. */
 		toggleHidden: __(
 			'Without one, Lamplighter’s toggle is hidden on this page.',
 			'colorplate'
@@ -811,14 +836,11 @@ export default function Panel() {
 				) }
 				{ second && pair.lamplighter !== 'active' && pair.link && (
 					<p className="colorplate-help components-base-control__help">
-						{ __(
-							'Lamplighter, a free plugin by the maker of Colorplate, adds a toggle that lets visitors switch between the two.',
-							'colorplate'
-						) }{ ' ' }
+						{ lamplighterText().line }{ ' ' }
 						<ExternalLink href={ pair.link }>
 							{ pair.lamplighter === 'installed'
-								? __( 'Activate Lamplighter', 'colorplate' )
-								: __( 'Install Lamplighter', 'colorplate' ) }
+								? lamplighterText().activate
+								: lamplighterText().install }
 						</ExternalLink>
 					</p>
 				) }

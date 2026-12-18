@@ -35,7 +35,12 @@ function colorplate_get_lamplighter_own() {
 	if ( ! is_array( $own ) || empty( $own['colors'] ) ) {
 		return null;
 	}
-	return colorplate_sanitize_palette( array( 'name' => __( 'Lamplighter’s custom palette', 'colorplate' ) ) + $own );
+	return colorplate_sanitize_palette(
+		array(
+			/* translators: The name of the custom palette made in the Lamplighter plugin. Lamplighter is the plugin's name; keep it as it is. */
+			'name' => __( 'Lamplighter’s custom palette', 'colorplate' ),
+		) + $own
+	);
 }
 
 /**
