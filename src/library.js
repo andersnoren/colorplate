@@ -330,6 +330,9 @@ export default function Library( {
 			onRequestClose={ close }
 			size="small"
 			className="colorplate-library"
+			// A clear backdrop: the canvas behind shows the palette being
+			// edited, and a tint over it would change its colors.
+			overlayClassName="colorplate-library__overlay"
 			// With changes that closing would lose, the dialog asks first.
 			// Its own close button, Escape and a click outside would play
 			// the closing animation before that, so they are replaced or
