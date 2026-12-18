@@ -226,7 +226,7 @@ function secondHelp( pair, forDark, isSet, first ) {
 		}
 		return first
 			? __(
-					'Without one, this page keeps its palette and Lamplighter’s toggle isn’t shown on it.',
+					'Without one, Lamplighter’s toggle is hidden on this page.',
 					'colorplate'
 				)
 			: __(
