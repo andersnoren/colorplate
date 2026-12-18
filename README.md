@@ -5,6 +5,8 @@
 [![WordPress 6.6+](https://img.shields.io/badge/WordPress-6.6%2B-3858e9?logo=wordpress&logoColor=white)](https://wordpress.org/download/)
 [![PHP 7.4+](https://img.shields.io/badge/PHP-7.4%2B-777bb4?logo=php&logoColor=white)](https://www.php.net/)
 
+![Colorplate: page-specific color palettes for block themes](.wordpress-org/banner-1544x500.png)
+
 Give any page or post its own color palette, from your block theme’s palettes or ones you make.
 
 One page, its own colors.
@@ -14,6 +16,8 @@ A launch page in your product’s colors, an essay that reads better after dark,
 The palettes are your block theme’s own, the same ones you find under Styles › Colors in the Site Editor, so the page looks the way the theme’s designer meant it to in those colors. Only the colors change. Your fonts, spacing and layout stay as they are. If your theme has no palette you like, or none at all, make your own in a few clicks.
 
 A color plate was a page printed in color and bound into a book of black and white ones. Colorplate does the same for your site.
+
+![The same page in two of the Ipsum theme’s palettes, and in front of them in the site’s own colors](.wordpress-org/screenshot-4.png)
 
 ## How it works
 
@@ -30,6 +34,11 @@ It works with block themes. Colorplate offers the theme’s color variations (un
 
 **Color palette** is in the settings of a page or post, in the post editor and when a page is edited in the Site Editor.
 
+<p>
+	<img src=".wordpress-org/screenshot-1.png" width="49%" alt="The Color palette panel in the editor, with a palette picked for the page">
+	<img src=".wordpress-org/screenshot-2.png" width="49%" alt="The palette menu: the theme’s palettes under Light and Dark, your own palettes, and New palette">
+</p>
+
 - **Palette** lists Default (the site’s colors), then the theme’s palettes, light and dark ones in separate groups, then Your palettes. The menu ends with Edit palette or Edit a copy for the chosen palette, and New palette.
 - **Add a dark mode palette** (or a light mode one, when the page’s palette is dark) shows a second picker. With two palettes set, the pickers are labeled Dark mode palette and Light mode palette, and **Show in the editor** chooses which of the two the editor shows. It isn’t saved.
 - Picking a palette is an edit to the page: it’s saved with the page, shown in previews, kept in revisions, and undo works.
@@ -39,6 +48,8 @@ Anyone who can edit a page can pick its palette. Making and changing palettes is
 ## Your palettes
 
 The palette dialog opens from New palette, Edit palette or Edit a copy in the picker’s menu.
+
+![The palette dialog, with each of the site’s colors next to the color that replaces it](.wordpress-org/screenshot-3.png)
 
 - **New palette** starts from your site’s current colors, or as a copy of one of the theme’s palettes or of one of yours. A copy of a theme palette keeps that palette’s own styles, such as gradient buttons, and changes its colors.
 - **Colors** lists every color in your site’s palette, in the same order as under Styles › Colors, including colors you’ve added there. Each shows the color it replaces and opens a color picker, and the page in the editor shows each change as you make it. **Reset colors**, in the menu beside Colors, puts them back.
@@ -53,6 +64,8 @@ Each theme keeps its own palettes, and each page keeps a choice for each theme, 
 ## The dark mode palette
 
 A page’s second palette is shown to visitors whose device is set to dark mode, or light mode when the page’s first palette is the dark one. Light and dark are worked out from the palettes’ background colors.
+
+![A page with a light and a dark mode palette, as visitors see it with their device in light and in dark mode](.wordpress-org/screenshot-5.png)
 
 It’s done with CSS alone. On the server, WordPress builds all of the page’s styles once with each palette, and Colorplate keeps only the rules that differ, printed under `@media (prefers-color-scheme: dark)` (or `light`) at the end of WordPress’s own global styles. That’s usually under 1 KB, and up to about 15 KB between two palettes that style things differently. The result is cached for a week, so it’s built once. The browser’s `color-scheme` and the theme-color tags follow the same condition.
 
